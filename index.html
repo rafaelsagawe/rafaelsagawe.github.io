@@ -1,259 +1,261 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hub de Jogos</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arcade Hub — Jogos 16-Bit</title>
   <style>
-    :root {
-      --bg: #f6f7fb;
-      --surface: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --radius: 16px;
-    }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.4;
+      background-color: #141020;
+      color: #D8DCE8;
+      font-family: 'Courier New', Courier, monospace;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
     }
     header {
-      padding: 48px 24px 24px;
-      max-width: 1100px;
-      margin: 0 auto;
-    }
-    .badge {
-      display: inline-block;
-      background: #eef2ff;
-      color: #4338ca;
-      font-weight: 700;
-      font-size: 12px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 6px 12px;
-      border-radius: 999px;
-      margin-bottom: 14px;
+      text-align: center;
+      border: 4px solid #D8DCE8;
+      background-color: #2B2838;
+      padding: 20px 32px;
+      margin-bottom: 32px;
+      box-shadow: 6px 6px 0px #000000;
+      max-width: 960px;
+      width: 100%;
     }
     h1 {
-      margin: 0 0 10px;
-      font-size: clamp(28px, 5vw, 44px);
-      line-height: 1.1;
-      letter-spacing: -0.02em;
+      color: #E89B3C;
+      font-size: clamp(1.5rem, 4vw, 2.4rem);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
     }
-    header p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 18px;
-      max-width: 640px;
-    }
-    .stats {
-      margin-top: 18px;
-      font-size: 14px;
-      color: var(--muted);
-    }
-    .stats strong { color: var(--text); }
-    main {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 16px 24px 56px;
+    p.subtitle {
+      color: #4CE0D2;
+      font-size: 0.95rem;
     }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 20px;
+      gap: 24px;
+      max-width: 960px;
+      width: 100%;
     }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-      text-decoration: none;
-      color: inherit;
+      background-color: #2B2838;
+      border: 3px solid #D8DCE8;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-      position: relative;
-      overflow: hidden;
+      justify-content: space-between;
+      box-shadow: 5px 5px 0px #000000;
+      transition: transform 0.1s steps(2);
     }
     .card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 10px 24px rgba(0,0,0,0.08);
-      border-color: #d1d5db;
+      transform: translate(-3px, -3px);
+      border-color: #4CE0D2;
     }
-    .card::before {
-      content: "";
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 4px;
-      background: var(--accent);
-    }
-    .icon {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      background: #f9fafb;
-      border: 1px solid var(--border);
+    /* Área da Capa (Proporção 16:9 / 4:3 retrô) */
+    .cover-box {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background-color: #141020;
+      border-bottom: 3px solid #D8DCE8;
+      position: relative;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 26px;
     }
-    .tag {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
+    .cover-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      image-rendering: pixelated; /* Mantém pixels nítidos */
+      display: block;
+    }
+    .cover-fallback {
+      color: #4CE0D2;
+      font-size: 0.85rem;
+      text-align: center;
+      padding: 12px;
       text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 6px;
+      letter-spacing: 1px;
+    }
+    .card-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+      justify-content: space-between;
     }
     .card h2 {
-      margin: 0 0 6px;
-      font-size: 20px;
-      line-height: 1.2;
+      color: #E89B3C;
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+      text-transform: uppercase;
     }
     .card p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.55;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      margin-bottom: 18px;
+      color: #D8DCE8;
     }
-    .info { flex: 1; }
-    .play {
-      margin-top: auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 14px;
-      color: var(--accent);
+    .btn-play {
+      display: block;
+      text-align: center;
+      background-color: #4CE0D2;
+      color: #141020;
+      font-weight: bold;
+      text-decoration: none;
+      padding: 10px;
+      border: 2px solid #D8DCE8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
     }
-    .play span {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: #f3f4f6;
-      font-size: 11px;
-      transition: transform 0.15s ease;
+    .btn-play:hover {
+      background-color: #E89B3C;
     }
-    .card:hover .play span { transform: translateX(3px); }
-    footer {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 0 24px 40px;
-      color: #9ca3af;
-      font-size: 13px;
+    #status {
+      color: #4CE0D2;
+      margin-top: 20px;
+      text-align: center;
     }
-    @media (max-width: 480px) {
-      header { padding: 32px 18px 16px; }
-      main { padding: 12px 18px 40px; }
-      footer { padding: 0 18px 32px; }
-    }
+    #status:empty { display: none; }
   </style>
 </head>
 <body>
+
   <header>
-    <div class="badge">🎮 Coleção Arcade 16-bit &amp; 32-bit</div>
-    <h1>Hub de Jogos</h1>
-    <p>Seus jogos HTML5 finalizados em um só lugar. Escolha um título e jogue direto no navegador.</p>
-    <div class="stats"><strong>9</strong> jogos disponíveis</div>
+    <h1>ARCADE HUB 16-BIT</h1>
+    <p class="subtitle">INSERT COIN — SELECIONE UM CARTUCHO PARA JOGAR</p>
   </header>
-  <main>
-    <div class="grid">
-      
-    <a class="card" href="jogos/battle-city-32/index.html" style="--accent:#e67e22">
-      <div class="icon">🪖</div>
-      <div class="info">
-        <div class="tag">Arcade</div>
-        <h2>Battle City 32-Bits</h2>
-        <p>Tanques, tijolos e ação arcade. Defenda a base e destrua os inimigos.</p>
-      </div>
-      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
-    </a>
-    <a class="card" href="jogos/snake-16bits/index.html" style="--accent:#27ae60">
-      <div class="icon">🐍</div>
-      <div class="info">
-        <div class="tag">Clássico</div>
-        <h2>Snake 16-Bits</h2>
-        <p>A clássica cobrinha em estilo 16-bits. Coma, cresça e não bata.</p>
-      </div>
-      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
-    </a>
-    <a class="card" href="jogos/cobra/index.html" style="--accent:#2ecc71">
-      <div class="icon">🟩</div>
-      <div class="info">
-        <div class="tag">Clássico</div>
-        <h2>Cobra</h2>
-        <p>Versão enxuta da cobrinha. Rápida e direta para uma partida leve.</p>
-      </div>
-      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
-    </a>
-    <a class="card" href="jogos/stick-fight-alpha-32/index.html" style="--accent:#e74c3c">
-      <div class="icon">🥊</div>
-      <div class="info">
-        <div class="tag">Luta</div>
-        <h2>Stick Fight Alpha 32</h2>
-        <p>Luta de bonecos de palito com golpes e arena. Entre na briga.</p>
-      </div>
-      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
-    </a>
-    <a class="card" href="jogos/stick-alpha/index.html" style="--accent:#c0392b">
-      <div class="icon">🤺</div>
-      <div class="info">
-        <div class="tag">Luta</div>
-        <h2>Stick Alpha</h2>
-        <p>Duelo de palitinhos, versão alpha. Simples e divertido.</p>
-      </div>
-      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
-    </a>
-    <a class="card" href="jogos/enduro-16/index.html" style="--accent:#2980b9">
-      <div class="icon">🏎️</div>
-      <div class="info">
-        <div class="tag">Corrida</div>
-        <h2>Enduro 16</h2>
-        <p>Homenagem ao Enduro do Atari 2600. Acelere e desvie dos carros.</p>
-      </div>
-      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
-    </a>
-    <a class="card" href="jogos/atlantis-16bit/index.html" style="--accent:#8e44ad">
-      <div class="icon">🚀</div>
-      <div class="info">
-        <div class="tag">Tiro</div>
-        <h2>Atlantis 16-Bit</h2>
-        <p>Defenda Atlantis dos ataques aéreos. Tiro e reflexo em estilo retrô.</p>
-      </div>
-      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
-    </a>
-    <a class="card" href="jogos/aventuras-do-dazai/index.html" style="--accent:#16a085">
-      <div class="icon">🌲</div>
-      <div class="info">
-        <div class="tag">Plataforma</div>
-        <h2>Aventuras do Dazai — Fase 1</h2>
-        <p>Plataforma na floresta com o Dazai. Pule, explore e avance.</p>
-      </div>
-      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
-    </a>
-    <a class="card" href="jogos/jogo-nave-16bit/index.html" style="--accent:#3b82f6">
-      <div class="icon">🛸</div>
-      <div class="info">
-        <div class="tag">Tiro</div>
-        <h2>Jogo de Nave 16-Bit</h2>
-        <p>Nave espacial em estilo 16-bit. Atire, desvie e sobreviva.</p>
-      </div>
-      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
-    </a>
-    </div>
-  </main>
-  <footer>
-    Feito no OpenBot · Abra qualquer jogo pelo card acima.
-  </footer>
+
+  <div id="status">Carregando cartuchos...</div>
+  <main class="grid" id="games-grid"></main>
+
+  <script>
+    // Jogos publicados na pasta jogos/ deste site (cada um na sua subpasta).
+    const JOGOS = [
+      {
+        slug: "battle-city-32",
+        titulo: "Battle City 32-Bits",
+        desc: "Tanques, tijolos e ação arcade. Defenda a base e destrua os inimigos."
+      },
+      {
+        slug: "snake-16bits",
+        titulo: "Snake 16-Bits",
+        desc: "A clássica cobrinha em estilo 16-bits. Coma, cresça e não bata."
+      },
+      {
+        slug: "cobra",
+        titulo: "Cobra",
+        desc: "Versão enxuta da cobrinha. Rápida e direta para uma partida leve."
+      },
+      {
+        slug: "stick-fight-alpha-32",
+        titulo: "Stick Fight Alpha 32",
+        desc: "Luta de bonecos de palito com golpes e arena. Entre na briga."
+      },
+      {
+        slug: "stick-alpha",
+        titulo: "Stick Alpha",
+        desc: "Duelo de palitinhos, versão alpha. Simples e divertido."
+      },
+      {
+        slug: "enduro-16",
+        titulo: "Enduro 16",
+        desc: "Homenagem ao Enduro do Atari 2600. Acelere e desvie dos carros."
+      },
+      {
+        slug: "atlantis-16bit",
+        titulo: "Atlantis 16-Bit",
+        desc: "Defenda Atlantis dos ataques aéreos. Tiro e reflexo em estilo retrô."
+      },
+      {
+        slug: "aventuras-do-dazai",
+        titulo: "Aventuras do Dazai — Fase 1",
+        desc: "Plataforma na floresta com o Dazai. Pule, explore e avance."
+      },
+      {
+        slug: "jogo-nave-16bit",
+        titulo: "Jogo de Nave 16-Bit",
+        desc: "Nave espacial em estilo 16-bit. Atire, desvie e sobreviva."
+      }
+    ];
+
+    function carregarJogos() {
+      const grid = document.getElementById("games-grid");
+      const status = document.getElementById("status");
+
+      if (!Array.isArray(JOGOS) || JOGOS.length === 0) {
+        status.textContent = "Nenhum jogo encontrado na pasta de cartuchos.";
+        return;
+      }
+
+      // Caminho relativo: funciona no GitHub Pages e em qualquer subpasta.
+      const base = "jogos/";
+
+      JOGOS.forEach(jogo => {
+        const urlJogo = `${base}${jogo.slug}/index.html`;
+        const urlCapa = `${base}${jogo.slug}/cover.png`;
+
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const linkCapa = document.createElement("a");
+        linkCapa.className = "cover-box";
+        linkCapa.href = urlJogo;
+        linkCapa.target = "_blank";
+        linkCapa.rel = "noopener";
+        linkCapa.title = `Jogar ${jogo.titulo}`;
+
+        const img = document.createElement("img");
+        img.src = urlCapa;
+        img.alt = `Capa de ${jogo.titulo}`;
+        img.loading = "lazy";
+
+        const fallback = document.createElement("div");
+        fallback.className = "cover-fallback";
+        fallback.style.display = "none";
+        fallback.append("[ NO SIGNAL ]", document.createElement("br"), jogo.titulo);
+
+        // Sem cover.png na pasta do jogo: mostra o cartucho em modo "sem sinal".
+        img.addEventListener("error", () => {
+          img.style.display = "none";
+          fallback.style.display = "block";
+        });
+
+        linkCapa.append(img, fallback);
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+
+        const info = document.createElement("div");
+        const titulo = document.createElement("h2");
+        titulo.textContent = jogo.titulo;
+        const desc = document.createElement("p");
+        desc.textContent = jogo.desc;
+        info.append(titulo, desc);
+
+        const btn = document.createElement("a");
+        btn.className = "btn-play";
+        btn.href = urlJogo;
+        btn.target = "_blank";
+        btn.rel = "noopener";
+        btn.textContent = "▶ JOGAR AGORA";
+
+        body.append(info, btn);
+        card.append(linkCapa, body);
+        grid.appendChild(card);
+      });
+
+      status.style.display = "none";
+    }
+
+    carregarJogos();
+  </script>
 </body>
 </html>
