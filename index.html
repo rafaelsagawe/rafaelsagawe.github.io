@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hub de Jogos</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+    header {
+      padding: 48px 24px 24px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .badge {
+      display: inline-block;
+      background: #eef2ff;
+      color: #4338ca;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 18px;
+      max-width: 640px;
+    }
+    .stats {
+      margin-top: 18px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .stats strong { color: var(--text); }
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px 24px 56px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.08);
+      border-color: #d1d5db;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--accent);
+    }
+    .icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .info { flex: 1; }
+    .play {
+      margin-top: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--accent);
+    }
+    .play span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #f3f4f6;
+      font-size: 11px;
+      transition: transform 0.15s ease;
+    }
+    .card:hover .play span { transform: translateX(3px); }
+    footer {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px 40px;
+      color: #9ca3af;
+      font-size: 13px;
+    }
+    @media (max-width: 480px) {
+      header { padding: 32px 18px 16px; }
+      main { padding: 12px 18px 40px; }
+      footer { padding: 0 18px 32px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="badge">🎮 Coleção local</div>
+    <h1>Hub de Jogos</h1>
+    <p>Seus jogos HTML5 em um só lugar. Escolha um título e jogue direto no navegador.</p>
+    <div class="stats"><strong>8</strong> jogos disponíveis</div>
+  </header>
+  <main>
+    <div class="grid">
+      
+    <a class="card" href="../BattleCity32/index.html" style="--accent:#e67e22">
+      <div class="icon">🪖</div>
+      <div class="info">
+        <div class="tag">Arcade</div>
+        <h2>Battle City 32-Bits</h2>
+        <p>Tanques, tijolos e ação arcade. Defenda a base e destrua os inimigos.</p>
+      </div>
+      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
+    </a>
+    <a class="card" href="../Jogo_da_Cobrinha/index.html" style="--accent:#27ae60">
+      <div class="icon">🐍</div>
+      <div class="info">
+        <div class="tag">Clássico</div>
+        <h2>Snake 16-Bits</h2>
+        <p>A clássica cobrinha em estilo 16-bits. Coma, cresça e não bata.</p>
+      </div>
+      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
+    </a>
+    <a class="card" href="../cobra/index.html" style="--accent:#2ecc71">
+      <div class="icon">🟩</div>
+      <div class="info">
+        <div class="tag">Clássico</div>
+        <h2>Cobra</h2>
+        <p>Versão enxuta da cobrinha. Rápida e direta para uma partida leve.</p>
+      </div>
+      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
+    </a>
+    <a class="card" href="../StickFight/index.html" style="--accent:#e74c3c">
+      <div class="icon">🥊</div>
+      <div class="info">
+        <div class="tag">Luta</div>
+        <h2>Stick Fight Alpha 32</h2>
+        <p>Luta de bonecos de palito com golpes e arena. Entre na briga.</p>
+      </div>
+      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
+    </a>
+    <a class="card" href="../stick-alpha/index.html" style="--accent:#c0392b">
+      <div class="icon">🤺</div>
+      <div class="info">
+        <div class="tag">Luta</div>
+        <h2>Stick Alpha</h2>
+        <p>Duelo de palitinhos, versão alpha. Simples e divertido.</p>
+      </div>
+      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
+    </a>
+    <a class="card" href="../enduro-16bit/enduro-16bit.html" style="--accent:#2980b9">
+      <div class="icon">🏎️</div>
+      <div class="info">
+        <div class="tag">Corrida</div>
+        <h2>Enduro 16</h2>
+        <p>Homenagem ao Enduro do Atari 2600. Acelere e desvie dos carros.</p>
+      </div>
+      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
+    </a>
+    <a class="card" href="../Projeto%20Gamer/atlantis.html" style="--accent:#8e44ad">
+      <div class="icon">🚀</div>
+      <div class="info">
+        <div class="tag">Tiro</div>
+        <h2>Atlantis 16-Bit</h2>
+        <p>Defenda Atlantis dos ataques aéreos. Tiro e reflexo em estilo retrô.</p>
+      </div>
+      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
+    </a>
+    <a class="card" href="../Projeto%20Gamer/floresta-fase1-dazai.html" style="--accent:#16a085">
+      <div class="icon">🌲</div>
+      <div class="info">
+        <div class="tag">Plataforma</div>
+        <h2>Aventuras do Dazai — Fase 1</h2>
+        <p>Plataforma na floresta com o Dazai. Pule, explore e avance.</p>
+      </div>
+      <div class="play">Jogar <span aria-hidden="true">▶</span></div>
+    </a>
+    </div>
+  </main>
+  <footer>
+    Feito no OpenBot · Abra qualquer jogo pelo card acima.
+  </footer>
+</body>
+</html>
