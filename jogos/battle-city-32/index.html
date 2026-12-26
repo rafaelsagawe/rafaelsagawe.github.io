@@ -1,0 +1,2128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Battle City 32-Bits — Protótipo MVP</title>
+<style>
+:root{--p0:#0d0b14;--p1:#1d1b29;--p2:#363447;--p3:#57566e;--p4:#8889a3;--p5:#c7cbe0;--p6:#f5f7ff;--j1:#24699e;--j2:#3ba6d9;--j3:#8ce6ff;--i1:#9e2438;--i2:#db4444;--i3:#f2853d;--i4:#ffd452;--s0:#4cd964}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{min-height:100vh;background:#0d0b14;color:#f5f7ff;font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Courier New",monospace;overflow-x:hidden;-webkit-tap-highlight-color:transparent;background:radial-gradient(circle at 50% 0%,#1d1b29 0%,#0d0b14 72%) fixed}
+#stage{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:10px}
+#wrap{position:relative;width:480px;height:270px;flex:0 0 auto;font-size:calc(var(--s,3) * 3.4px + 2.5px)}
+#game{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;background:#0d0b14;box-shadow:0 0 0 2px #363447,0 0 0 3px #0d0b14,0 18px 50px rgba(0,0,0,.6)}
+#hint{position:fixed;left:0;right:0;bottom:7px;text-align:center;font-size:12px;letter-spacing:.03em;color:#8889a3;pointer-events:none;z-index:5}
+#hint b{color:#c7cbe0;font-weight:700}
+body.touch-on #hint{display:none}
+/* ---------- overlay / telas ---------- */
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:1.1em;background:rgba(13,11,20,.86);z-index:10;overflow:hidden;font-size:max(12px,calc(var(--s,3) * 4px + 3px))}
+#overlay.hidden{display:none}
+.panel{width:100%;max-width:46em;text-align:center;line-height:1.35}
+.panel.small{max-width:40em}
+.kicker{font-size:.8em;letter-spacing:.2em;text-transform:uppercase;color:#8ce6ff;margin-bottom:.55em;font-weight:700}
+.kicker.danger{color:#f2853d}
+.kicker.good{color:#4cd964}
+h1{font-size:2.9em;line-height:.95;margin:0 0 .18em;letter-spacing:.04em;color:#f5f7ff;font-weight:900;text-shadow:.13em .13em 0 #1d1b29,.24em .24em 0 #9e2438}
+h1 span{display:block;font-size:.62em;letter-spacing:.3em;color:#8ce6ff;margin-top:.22em;text-shadow:.18em .18em 0 #173a5e}
+h2{font-size:1.75em;line-height:1.1;margin:0 0 .35em;letter-spacing:.05em;text-transform:uppercase;font-weight:900}
+.lead{font-size:.95em;color:#c7cbe0;margin:.35em auto 1em;line-height:1.5;max-width:36em}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:.55em;margin:.9em 0 1.15em}
+.cols div{display:flex;flex-direction:column;gap:.25em;padding:.6em .4em;background:rgba(54,52,71,.45);border:1px solid #363447;border-radius:.3em}
+.cols b{font-size:.8em;letter-spacing:.08em;text-transform:uppercase;color:#ffd452}
+.cols span{font-size:.8em;color:#c7cbe0;line-height:1.35}
+.btn{font:inherit;font-size:.95em;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#f5f7ff;background:#363447;border:0;border-bottom:.3em solid #1d1b29;padding:.72em 1.5em;border-radius:.35em;cursor:pointer;transition:transform .06s,filter .12s}
+.btn:hover{filter:brightness(1.18)}
+.btn:active{transform:translateY(.12em);border-bottom-width:.14em}
+.btn.primary{background:#24699e;border-bottom-color:#173a5e;box-shadow:inset 0 .16em 0 #3ba6d9}
+.btn.primary:hover{filter:brightness(1.22)}
+.btn:focus-visible,.card:focus-visible{outline:2px solid #8ce6ff;outline-offset:2px}
+.tiny{font-size:.74em;color:#8889a3;margin:.95em 0 0;line-height:1.5}
+.row{display:flex;gap:.7em;justify-content:center;flex-wrap:wrap;margin-top:.4em}
+.yellow{color:#ffd452}.cyan{color:#8ce6ff}.green{color:#4cd964}.red{color:#db4444}
+.pill{display:inline-block;padding:.12em .55em;border-radius:.3em;background:rgba(54,52,71,.7);color:#ffd452;font-weight:800}
+/* draft */
+.draft-head{font-size:.95em;color:#c7cbe0;margin:0 auto .2em;max-width:38em;line-height:1.5}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:.65em;margin:1em 0 .3em}
+.card{font:inherit;text-align:left;color:#f5f7ff;background:linear-gradient(180deg,#272538 0%,#1d1b29 100%);border:1px solid #57566e;border-bottom:.3em solid #363447;border-radius:.45em;padding:.8em .85em;cursor:pointer;display:flex;flex-direction:column;gap:.45em;min-height:11em;transition:transform .08s,border-color .12s}
+.card:hover:not(:disabled){transform:translateY(-.2em);border-color:#8ce6ff}
+.card:hover:not(:disabled) .card-name{color:#f5f7ff}
+.card:active:not(:disabled){transform:translateY(0)}
+.card:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.55)}
+.card-top{display:flex;justify-content:space-between;align-items:baseline;gap:.4em}
+.card-name{font-size:1em;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#8ce6ff}
+.lvl{font-size:.7em;color:#ffd452;white-space:nowrap;letter-spacing:.04em}
+.card-desc{font-size:.8em;line-height:1.45;color:#c7cbe0;flex:1}
+.card-cost{font-size:1em;font-weight:900;color:#ffd452;letter-spacing:.04em}
+.card-cost.no{color:#db4444}
+.card-tag{font-size:.66em;color:#8889a3;letter-spacing:.08em;text-transform:uppercase}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:.4em .7em;margin:.9em auto 1.1em;max-width:36em;text-align:left}
+.stats div{display:flex;justify-content:space-between;align-items:baseline;gap:.8em;background:rgba(54,52,71,.42);padding:.45em .7em;border-radius:.3em;font-size:.86em}
+.stats span:first-child{color:#8889a3;text-transform:uppercase;letter-spacing:.07em;font-size:.82em}
+.stats span:last-child{color:#f5f7ff;font-weight:800;text-align:right}
+.mods{font-size:.8em;color:#c7cbe0;margin:.55em 0 0;line-height:1.5}
+.mods b{color:#4cd964}
+/* ---------- controles de toque ---------- */
+#touch{display:none}
+body.touch-on #touch{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;justify-content:space-between;align-items:flex-end;padding:8px 14px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.tbtn{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;width:56px;height:56px;border-radius:12px;border:1px solid #57566e;border-bottom:4px solid #1d1b29;background:rgba(54,52,71,.88);color:#f5f7ff;font:700 18px/1 ui-monospace,monospace;display:flex;align-items:center;justify-content:center;padding:0}
+.tbtn.on{background:#24699e;border-color:#3ba6d9;transform:translateY(2px);border-bottom-width:2px}
+#dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;pointer-events:auto}
+#dpad .up{grid-column:2;grid-row:1}
+#dpad .left{grid-column:1;grid-row:2}
+#dpad .down{grid-column:2;grid-row:2}
+#dpad .right{grid-column:3;grid-row:2}
+#tfire{display:flex;align-items:flex-end;gap:10px;pointer-events:auto}
+.tbtn.fire{width:82px;height:82px;border-radius:50%;background:rgba(158,36,56,.92);border-color:#db4444;font-size:13px;letter-spacing:.08em}
+.tbtn.fire.on{background:#db4444;transform:translateY(2px);border-bottom-width:2px}
+.tbtn.mini{width:44px;height:44px;font-size:13px;border-radius:10px}
+/* ---------- telas pequenas / toque ---------- */
+body.touch-on #stage{padding:8px;align-items:flex-start}
+body.touch-on #overlay{position:fixed;inset:0;padding:16px;overflow-y:auto;align-items:flex-start;background:rgba(13,11,20,.93);font-size:14px}
+body.touch-on .panel{margin:auto;max-width:460px}
+body.touch-on .cols{grid-template-columns:repeat(2,1fr)}
+body.touch-on .cards{grid-template-columns:1fr;gap:.55em}
+body.touch-on .card{min-height:0}
+body.touch-on .card-desc{flex:none}
+body.touch-on h1{font-size:2.3em}
+body.touch-on #game{box-shadow:0 0 0 2px #363447,0 10px 30px rgba(0,0,0,.6)}
+@media (max-width:700px){
+  #overlay{position:fixed;inset:0;padding:16px;overflow-y:auto;align-items:flex-start;background:rgba(13,11,20,.93);font-size:14px}
+  .panel{margin:auto;max-width:460px}
+  .cols{grid-template-columns:repeat(2,1fr)}
+  .cards{grid-template-columns:1fr}
+  .card{min-height:0}
+  h1{font-size:2.3em}
+}
+@media (max-height:520px) and (orientation:landscape){
+  body.touch-on #overlay{font-size:12px}
+  body.touch-on .cards{grid-template-columns:repeat(3,1fr)}
+  body.touch-on .cols{grid-template-columns:repeat(4,1fr)}
+  body.touch-on h1{font-size:2em}
+  .tbtn{width:50px;height:50px}
+  #dpad{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,50px)}
+  .tbtn.fire{width:70px;height:70px}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="wrap">
+    <canvas id="game" width="480" height="270" aria-label="Arena do protótipo Battle City 32-Bits"></canvas>
+    <div id="overlay" class="hidden"></div>
+  </div>
+</div>
+<div id="hint"><b>Setas / WASD</b> mover &nbsp;·&nbsp; <b>Espaço / J</b> atirar &nbsp;·&nbsp; <b>P</b> pausa &nbsp;·&nbsp; <b>M</b> som</div>
+<div id="touch" aria-hidden="true">
+  <div id="dpad">
+    <button class="tbtn up" data-k="up" aria-label="Mover para cima">▲</button>
+    <button class="tbtn left" data-k="left" aria-label="Mover para a esquerda">◀</button>
+    <button class="tbtn down" data-k="down" aria-label="Mover para baixo">▼</button>
+    <button class="tbtn right" data-k="right" aria-label="Mover para a direita">▶</button>
+  </div>
+  <div id="tfire">
+    <button class="tbtn mini" data-k="pause" aria-label="Pausar">II</button>
+    <button class="tbtn fire" data-k="fire" aria-label="Atirar">FOGO</button>
+  </div>
+</div>
+<script>
+/* asset tileset: tileset_arena.png (1030 bytes) */
+/* asset walls: paredes_16x24.png (522 bytes) */
+/* asset tanks: sprites_tanques.png (3880 bytes) */
+/* asset core: nucleo_base.png (752 bytes) */
+/* asset vfx: sprites_vfx.png (1072 bytes) */
+const IMG_DATA = {"tileset": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAYAAADaInAlAAADzUlEQVR4nO1bMWvbQBR+Dh5Ks7UcLobECEEG4WYpaAkdugYaje2QX9Q/kbUdQyFrd0MgFDeba0zBNGho6dSlcQfzzNPpnXQnne4k4W9xfDqdLvrefffevefB5ds3G5AQHI1g+eNBbu4lbo8vfE+hFv7dXWW+x0kEs+t7ti937YDr6IP84Gjk/Jl9gwgFLOdprj1Oot01EQqIkwjiJAIAgKHrSSJW6xQmY7H7LhudfL0KipTMpcqdvzvPtd18umn8uXESwXKeskaBGHBbgC/YIN0Ut8cX3giyAXkLoBDh9l0G0+0ntzV4UwAOk7GA1Trd/V0Xuqu8jWTbMMp0sX2XaAAcjBVAd5U2sZqbkG2bTqAPJaEKgCsegQZQhJwCcC+ZtumS2oSR4Bx07ivr04QxtVFJOKChpIu0OR+g6f2cEkifZfrcIgXogm9gEgZSnwAdw8o+QNmLlq/Z3NuLnjUZC2ur2wXZNoyMrmgV+RQ0KqhsAFWIrHKPbGhIropgNLSuwJWiYNyP5KN/oDQAmxKuGktnpcqRgU7/voJTi893VzsyZZIBeEeQtikNQPUiTeVVRb7JSrVFKjf3P19nVsZ2gY/MXA8178WtIU6iTFhY2QnUMQQXKmIyHw5ffr+oMy3vOHz8pt0XFYLCyAegJBSFinLfon46kPMEOAYdCz91xu97skt1HsA5iMYKwL18GTbJtw15bn1QABoFAOQNgB4Fi1BkwsDB61fT1uQCfOD705e+p1ALJlsAh+HDEzYjDACQsywO8bPnubY2rHRdTOBnrfv91xPEte5Ws6/zaMapANjXE3QJg5Oz0w0SyTkJsgrQWDNdpKwCuEBZVOCqnsCFAjR5JF0rHSxCAfDr0cpETKE6W8B2G+FnkZLRa03nDJo8LRycnJ2WOoGcCqAXGXgyABVc1xP49wF46BqlkQEA5B1C0y1gX0+gho/s4+Dyw/sN3ftV/oAqIpANoKyewCaqGonNeoK2KoAuhgBq0um15TyFYCpKq0w4oquQr0NSVYWQU8ZcPUHZ2Dr/UxfqCTJOYFExQbrYGkBRHxPs6wnsoK6RDeX8sAwbZHPY1xPYQV0j03ICOaASqJzAttQT4P0AzahHl3wATi0qGwDCNAqwWU/guviDm3vXk0mZo2ARikzIR39CRKFq1wFN25ahiGRT8sukXWc+XclvmOBA/q0YRdnPikxBSeBCRbmvSvZNERyNcn6APJaJYfYp75BRAMwby/lk2Thm1/eVnEP0sAHyL7GpYhJ5bPq9Ssi6Wqe9UoLaPsDob7uOgl2j6/UE/wGfQoe7U6ZsKAAAAABJRU5ErkJggg==", "walls": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAYCAYAAABKtPtEAAAB0UlEQVR4nGN80Bzyn2EAgULtGkZK9Hd0LqbI/SwMDAwMdy89IdsAZT0ZivRTA9g72TIwMDAwTOjuI0p9QWkRXD0TzVyFBuace00vq0gCLAPtAGoAYmMem3oWBgbKYqddT4Zo/QnHPjLYcPwi2y5aABYGBgaGFCNRDIk5515jFccGiNaPRWz53bvEupUmgC5lACyFEBug9AR0KQNo7XFDY1Oy9J0/e5r+hWDCsY8MC6z44XxK2yErGBgY1q1eQpZeRSV1/IUgMYUbvkIQm7gNB6q42eMvRDkWJwj0Z1BUUidbO7wQJKXQQweU6L9EaQBQCOjWEBqsYDQABtoB1ADHju5mOHZ0N1nqUQpBclqEyIUgOfrNRDlJ1kNNMOT7AutWL2GQlJRjYGBgYLh/7yZRepDVM/Zb6AzoeMCp19+xircnGDJULjiPIQYDMLl/xt4U2c/Yb6HzH5cjiAFmopw4PUEKwOVhdDF08buCKgxBoTEMDAzkNYgGTSGIzaPIYthinxpg0AQAAwOqJ9EBPk+vW72E7ObwoAkAFXdTqsYssWDQBMCdnacJqlFxx97re/78EcPz54+ItgtZ/aAJAHzJHwaICSRSwaBpB1CS/GH1OjnqAXzgtf3cXIYJAAAAAElFTkSuQmCC", "tanks": "data:image/png;base64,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", "core": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAACt0lEQVR4nO2asUsjQRjFn4eV3V2n8a4RhNgFSaPNEUglgmJz/8JhI4LYiIUEUQSRQPAPuMYmKIiFF5BrzuJE7BIQbDTRLna2XjXnl9mdzDczO5PD3dckOzszL/m9ndmd3QUyZUqzhsSXnd0fr6FMa9VtPHRaQ7Qsrf7DdMfN9VWo3xCrNPoPywUra6sAgIO9/cTNRN+XvxvaOmnx/5C4SyYjRUaAafLthWWMn9RYdTl9m/ofbbbxbWt8YP6VbhMbn6as/Z1GQHthuecztI422z2foVXpNlFqdVDpNq37sA5Ahh4iBDp3ytBDhED9Zei2IVgFQGEvfp2MLfehmdkyADVs3yEIfwr7Ip9DqdWJlHNlHEAc/JAh6CD7DkEH2TQEowAo3J+Lk/j+8W1fiBAo3JeJOl4m6tp6SYrCHTttYOy0gVKrg4t8TllPJ3YA8pF/+AwcPvfW8RmCDHXkbgkjd0t96/e73jeVDPVxvozH+XIEPq3P8WcFoJrz4+QjBNsj+v48n4i/7QlWFQ6VNgAT+HH1XENwnU5c27tcYnLaawOgi6zjX7csU1qPu0hTibvI8tWeu8iybc+agkxCSBK+kC1EV/hCtiFw2rFPwpwQfMAXMoWZFHwh0xC49Y0uQ/uF4BO+EBdq0vCFuFBNwjJeiMWFEAK+kA6u2O9rLaCDK/Zz/a1uRahGgk/49A+pQqDlSY8C6q8KgZZz/a1vxsmwQx/5um3f/nIItidqp9vRArpv+CoJKL7hqySgu1yqRh7I6FSYLvZuP/wBpDKfz1Zl/92zIgrTb9vrc8deA5H96yiiQLZN/Y2fCdeq29pOxW1bVd8uz2R1/rUqMDMbD+B/9M+eCQ9Y/96N+ZzLB3svBkDkvZy0+mvPAaOjX5yMnp7undq/d/9sChqwtCPA9QhyVdr9M2V63/oLWZ1qnngoQU4AAAAASUVORK5CYII=", "vfx": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAkCAYAAAB2UT9CAAAD90lEQVR4nO2awUuUQRjGn6kgVBI6VMdQMy8RRNveigJpj9FKSpB/QBeJLgpChyDQS0SX/oAVQkWl44JQ5G3bCGIvZiodq0OgqHSI6bC963yz38y88+3GDOpz2f1m5ptv9/fMvDP7zgIHULJWlLJWlKE/B0cn9IKdPZn44F0dQtg68G1/pKSaDLi99MWrgz/Pb7Dbrg0Opo7K/uXllk3bena90ff2m59NZd2TK1EOjCYDAODuzYsAgKV3PDNO3TkDYP+L23ThRXfi+uujLdYzYtDUdEkCwMT4qBgZHpMAMDv30svYfK4gAaBSLQvAYMDD0/XXJWanu30L/97xZgO171wfcrbd2ZNSDWv6ta7jj98nrm0zNA0o4IZKEAFgZHhM2tqr/V65eg0AsDg/06g/ZntQDOrqEGJnT0pZK0ob/O7JFUFhpnN9qGGuWm7S1HRJEhybFudnGvDU9ipkkzY3VlPLU2fAq1/Oz5IQfdltv9u8+t/tW2DNGB9NjI8KoG7Ap48fAPBDCt3LgU9SRz4p1YDYRPDrocvOp6tDCNqCcnZkI8NjDfg+UsOXqU0+V5CbG6vo6R1AT+8A6D0AVKplAIEM8BnJybAjnGuAj9RYvrmxiuK9BwDMi2ulWhZ0TxbTKtWy6OkdSMyYVAO4ux8SZ/dD8t316LA58MWlRbZBamyeGB8VNLJn59Lb0wjmiHY6NNrr/frtmg60pqZLkoDbyo50gHVopsP9s/0SAJ5ePo8nn78BAF7/WAv+/aP/HdAOqfDVVyoPqegMaHcWU4dPisWE4FNQlZqsa0eCzgRfVehwFM0MIPjnbv1OXGcVB75aH2omRGGADr9VE7jwSSFNCG6ADp+U1QQXfP05pFAmeBvQzkXSBJ/kawIXfkwmeBlA8Nthggk+He6QuCb4jvxYTGAboENvxQQXfF8TsoadGExgGWCCncUE7sjnmpAVvques4Cr2dSschqgQ94/fkyvt4kL31RuMiErfFc7lwmU7UyT+ocAm6wGmOBnMYHacOGb6ul+6q9V+Fnbq0qDzf0XhtUAPa9OByn6gQon/05tvr89mSh3nSXo9XQ/9Ue/ZHXpz3HJt70qF2xbqHKGIJMJpnqbKL3ANcEEX09TtGqCqZ2pXyAdqins2EIVaxE2QfaBT+KawIVPOZysJmSBDzRDzecKUp8JnEXaC6Aa67PAV2VbkLnwVWXZDbngcxJ0+VxB2ka4S943ylpRtgqf5PolDPDgk3xMaAd8k3xMCZ6OtpngA5/EMSEW+EAEBgDpJmSBT/LNhgLhzgWCZ0OB5oW5FfiAe2HWFfJQJooZQDqMJ2JRGQC0d5EH7CaEhg9EaMD/UJoJMcAHgL+Xk4iVRUL2yAAAAABJRU5ErkJggg=="};
+
+/* ================= 00_config.js ================= */
+/* =====================================================================
+   BATTLE CITY 32-BITS — protótipo MVP (Frente 3 / Dev Geral)
+   HTML + canvas 2D puro, sem engine. Números do GDD-MVP.md.
+   Viewport 480x270 · tile 16x16 · tanque 24x24 (colisão lógica 2x2 tiles)
+   ===================================================================== */
+'use strict';
+
+/* ---------- dimensões e constantes fixas ---------- */
+const VIEW_W = 480, VIEW_H = 270, TILE = 16, COLS = 30, ROWS = 16, ARENA_H = 256, HUD_Y = 256;
+const STEP = 1 / 60;
+const DIR_X = [0, 1, 0, -1], DIR_Y = [-1, 0, 1, 0];   // 0 cima, 1 direita, 2 baixo, 3 esquerda
+const UP = 0, RIGHT = 1, DOWN = 2, LEFT = 3;
+
+const T_FLOOR = 0, T_BRICK = 1, T_STEEL = 2, T_WATER = 3, T_BUSH = 4, T_CORE = 5;
+const CORE_COL = 14, CORE_ROW = 14, CORE_HP_MAX = 8;
+const BRICK_HP = 3;                                   // 3 estados visuais: 100% / 66% / 33%
+const RING = [[13,13],[14,13],[15,13],[16,13],[13,14],[16,14],[13,15],[16,15]];
+const DOORS = [3, 8, 14, 15, 21, 26];                  // portas de spawn no topo
+const PLAYER_SPAWN = { c: 11, r: 14 };
+
+const PAL = {
+  p0:'#0d0b14', p1:'#1d1b29', p2:'#363447', p3:'#57566e', p4:'#8889a3', p5:'#c7cbe0', p6:'#f5f7ff',
+  t0:'#3d332c', t1:'#5c4d41', t2:'#7d6a58', v0:'#263b2e', v1:'#3b5e43', v2:'#5c8a58',
+  b0:'#592323', b1:'#8f382c', b2:'#bd5538', b3:'#e08354',
+  j0:'#173a5e', j1:'#24699e', j2:'#3ba6d9', j3:'#8ce6ff',
+  i0:'#591625', i1:'#9e2438', i2:'#db4444', i3:'#f2853d', i4:'#ffd452',
+  w0:'#1b3d59', w1:'#296b8f', w2:'#73c2d9', e0:'#5c2d73', e1:'#9d4edd', s0:'#4cd964'
+};
+
+/* ---------- mapa fixo do MVP (30x16 tiles) ----------
+   . chão   B tijolo   S aço   W água   G mato   C Núcleo (2x2)       */
+const MAP_ROWS = [
+  "..............................",
+  "..............................",
+  "..BB....BB....SS....BB....BB..",
+  "..BB....BB....SS....BB....BB..",
+  "..BB....BB..........BB....BB..",
+  "..............................",
+  "..SS..WWWW....GGGG....BBBB.SS.",
+  "......WWWW....GGGG....BBBB....",
+  "..BB..............BB......BB..",
+  "..BB....GGGG......BB......BB..",
+  "........GGGGGG................",
+  "..BBBB......SSSS......BBBB....",
+  "........GG..........GG........",
+  ".............BBBB.............",
+  ".............BCCB.............",
+  ".............BCCB............."
+];
+const CHAR_TO_TILE = { '.': T_FLOOR, 'B': T_BRICK, 'S': T_STEEL, 'W': T_WATER, 'G': T_BUSH, 'C': T_CORE };
+
+/* ---------- ondas (GDD-MVP §5) ---------- */
+const WAVES = [
+  ['B', 'B', 'B', 'B'],
+  ['B', 'B', 'D', 'B', 'D', 'B'],
+  ['B', 'D', 'B', 'P', 'B', 'D', 'B'],
+  ['B', 'B', 'P', 'B', 'D', 'P', 'B', 'D'],
+  ['P', 'D', 'B', 'P', 'D', 'B', 'P', 'D']
+];
+const WAVE_BONUS = [2, 2, 2, 2, 5];                   // sucata de fim de onda
+const WAVE_TARGET = [40, 55, 70, 85, 90];             // tempo-alvo (s), só informativo
+const ENEMY_TYPES = {
+  B: { key:'B', name:'Batedor',   col:1, speed: 4.0, hp: 1, fire: 0.80, bulletSpeed: 5.5, score: 1 },
+  D: { key:'D', name:'Demolidor', col:2, speed: 2.0, hp: 2, fire: 1.00, bulletSpeed: 5.5, score: 1 },
+  P: { key:'P', name:'Pesado',    col:3, speed: 1.5, hp: 3, fire: 1.60, bulletSpeed: 5.5, score: 1 }
+};
+const ENEMY_BULLET_SPEED = 5.5;
+const MAX_ALIVE = 6;
+const SPAWN_INTERVAL = 2.0;
+const WAVE_GAP = 3.0;
+const FIRST_WAVE_GAP = 2.0;
+const PICKUP_LIFE = 20.0;
+
+/* ---------- jogador (GDD-MVP §2) ---------- */
+const PLAYER_SPEED = [3.0, 3.8, 4.5];                 // tiles/s por nível de Velocidade
+const PLAYER_FIRE = [0.55, 0.40, 0.30];               // s entre tiros por nível de Cadência
+const PLAYER_BULLET_SPEED = 8.0;
+const PLAYER_HP = 3;
+const PLAYER_LIVES = 3;
+const RESPAWN_INVULN = 3.0;
+const RESPAWN_DELAY = 1.0;
+const START_SCRAP = 2;                                // reserva inicial p/ permitir a 1ª escolha após a onda 1
+
+/* ---------- os 6 módulos do MVP (GDD-MVP §6) ---------- */
+const UPGRADES = [
+  { id:'cadencia', name:'Cadência', max:2, costs:[8, 14],
+    desc:(lv) => 'Tempo entre tiros: ' + PLAYER_FIRE[lv].toFixed(2) + ' s → ' + PLAYER_FIRE[lv + 1].toFixed(2) + ' s.' },
+  { id:'tiroDuplo', name:'Tiro duplo', max:1, costs:[8],
+    desc:(lv) => 'Cada disparo vira 2 projéteis em paralelo, 1 de dano cada.' },
+  { id:'ricochete', name:'Ricochete', max:2, costs:[8, 14],
+    desc:(lv) => 'Projétil do jogador quica no aço ' + (lv === 0 ? '1 vez' : '2 vezes') + ' sem perder dano.' },
+  { id:'escudoBase', name:'Escudo da base', max:2, costs:[8, 14],
+    desc:(lv) => 'Reconstrói 1 tijolo do anel do Núcleo a cada ' + (lv === 0 ? '5 s' : '3 s') + '.' },
+  { id:'reparoMuros', name:'Reparo de muros', max:2, costs:[8, 14],
+    desc:(lv) => 'Restaura 1 tijolo destruído da arena a cada ' + (lv === 0 ? '8 s' : '5 s') + ' (prioriza o anel do Núcleo).' },
+  { id:'velocidade', name:'Velocidade', max:2, costs:[8, 14],
+    desc:(lv) => 'Movimento do tanque: ' + PLAYER_SPEED[lv].toFixed(1) + ' → ' + PLAYER_SPEED[lv + 1].toFixed(1) + ' tiles/s.' }
+];
+const UPGRADE_BY_ID = {};
+UPGRADES.forEach(u => { UPGRADE_BY_ID[u.id] = u; });
+const UPGRADE_SHORT = { cadencia:'CAD', tiroDuplo:'DUP', ricochete:'RIC', escudoBase:'ESC', reparoMuros:'REP', velocidade:'VEL' };
+
+/* ---------- fonte bitmap 3x5 (HUD e banners no canvas) ---------- */
+const FONT = {
+  'A':'010101111101101','B':'110101110101110','C':'011100100100011','D':'110101101101110',
+  'E':'111100110100111','F':'111100110100100','G':'011100101101011','H':'101101111101101',
+  'I':'111010010010111','J':'001001001101010','K':'101101110101101','L':'100100100100111',
+  'M':'101111111101101','N':'110101101101101','O':'010101101101010','P':'110101110100100',
+  'Q':'010101101110011','R':'110101110101101','S':'011100010001110','T':'111010010010010',
+  'U':'101101101101111','V':'101101101101010','W':'101101111111101','X':'101101010101101',
+  'Y':'101101010010010','Z':'111001010100111',
+  '0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110',
+  '4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010',
+  '8':'111101111101111','9':'111101111001110',
+  ':':'000010000010000','/':'001001010100100','.':'000000000000010','-':'000000111000000',
+  '+':'000010111010000','!':'010010010000010','?':'110001010000010','%':'101001010100101',
+  '>':'100010001010100','<':'001010100010001','x':'000101010101000','#':'101111101111101',
+  ' ':'000000000000000','*':'000101010101000',"'":'010010000000000','(':'001010010010001',')':'100010010010100'
+};
+
+/* ---------- estado global ---------- */
+const G = {
+  scene: 'loading',        // loading | title | play | draft | over | win
+  paused: false,
+  time: 0,                 // relógio geral (animações)
+  runTime: 0,              // relógio da run
+  ending: null,            // { t, pending, reason } fim em câmera lenta com explosão
+  wave: 0, waveState: 'intro', waveTimer: 0,
+  spawnQueue: [], spawnTimer: 0, spawnDoorLast: -1,
+  draft: null,             // { offers:[{id, level, cost, affordable}], anyAffordable }
+  shake: 0, coreFlash: 0, hitFlash: 0,
+  lastKnown: null,         // última posição visível do jogador (para Batedor)
+  reason: '',              // motivo do fim de jogo
+  stats: null,
+  seed: 1
+};
+
+/* ---------- utilidades ---------- */
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function rand(a, b) { return a + Math.random() * (b - a); }
+function randInt(n) { return Math.floor(Math.random() * n); }
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) { const j = randInt(i + 1); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+  return arr;
+}
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function fmtTime(sec) { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ':' + pad2(sec % 60); }
+
+
+/* ================= 10_world.js ================= */
+/* =====================================================================
+   MUNDO: terreno, colisões, tijolos, busca de caminho
+   ===================================================================== */
+const terrain = new Uint8Array(COLS * ROWS);
+const brickHp = new Uint8Array(COLS * ROWS);
+const floorVar = new Uint8Array(COLS * ROWS);
+let destroyedBricks = [];                 // tijolos zerados (para o Reparo de muros)
+
+function idx(c, r) { return r * COLS + c; }
+function inField(c, r) { return c >= 0 && r >= 0 && c < COLS && r < ROWS; }
+function tileAt(c, r) { return inField(c, r) ? terrain[idx(c, r)] : T_STEEL; }
+function isBushCell(x, y) {
+  const c = Math.floor(x / TILE), r = Math.floor(y / TILE);
+  return inField(c, r) && terrain[idx(c, r)] === T_BUSH;
+}
+function isBushTank(t) { return isBushCell(t.x + 16, t.y + 16); }        // centro lógico
+function tankSolidTile(c, r) {
+  const t = tileAt(c, r);
+  return t === T_BRICK || t === T_STEEL || t === T_WATER || t === T_CORE;
+}
+function isRing(c, r) { for (let i = 0; i < RING.length; i++) if (RING[i][0] === c && RING[i][1] === r) return true; return false; }
+
+/* ---------- construção / reset do mapa ---------- */
+function buildMap() {
+  destroyedBricks = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const i = idx(c, r);
+      const ch = MAP_ROWS[r][c];
+      terrain[i] = CHAR_TO_TILE[ch];
+      brickHp[i] = terrain[i] === T_BRICK ? BRICK_HP : 0;
+      floorVar[i] = ((c * 7 + r * 13 + ((c * r) % 5) + ((c + r) % 3)) & 3);
+    }
+  }
+  // garante o anel de tijolos e o Núcleo 2x2 (mesmo que o mapa seja editado)
+  for (let i = 0; i < RING.length; i++) {
+    const c = RING[i][0], r = RING[i][1], k = idx(c, r);
+    terrain[k] = T_BRICK; brickHp[k] = BRICK_HP;
+  }
+  for (let dr = 0; dr < 2; dr++) for (let dc = 0; dc < 2; dc++) {
+    const k = idx(CORE_COL + dc, CORE_ROW + dr);
+    terrain[k] = T_CORE; brickHp[k] = 0;
+  }
+}
+
+/* ---------- colisão de tanque (pegada lógica 32x32 = 2x2 tiles) ---------- */
+function terrainFreeForTank(x, y) {
+  if (x < 0 || y < 0 || x + 32 > VIEW_W || y + 32 > ARENA_H) return false;
+  const c0 = Math.floor(x / TILE), r0 = Math.floor(y / TILE);
+  const c1 = Math.floor((x + 31.999) / TILE), r1 = Math.floor((y + 31.999) / TILE);
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+    const t = tileAt(c, r);
+    if (t === T_BRICK || t === T_STEEL || t === T_WATER || t === T_CORE) return false;
+  }
+  return true;
+}
+function tanksOverlap(t, x, y) {
+  const list = G.enemies;
+  for (let i = 0; i < list.length; i++) {
+    const o = list[i];
+    if (o === t || !o.alive) continue;
+    if (x < o.x + 32 && x + 32 > o.x && y < o.y + 32 && y + 32 > o.y) return true;
+  }
+  const p = G.player;
+  if (p && p !== t && p.alive && p.respawnTimer <= 0) {
+    if (x < p.x + 32 && x + 32 > p.x && y < p.y + 32 && y + 32 > p.y) return true;
+  }
+  return false;
+}
+function tankCanBeAt(t, x, y) { return terrainFreeForTank(x, y) && !tanksOverlap(t, x, y); }
+
+/* Um tile está ocupado por algum tanque? (usado antes de reconstruir tijolo) */
+function tileBlockedByTank(c, r) {
+  const tx = c * TILE, ty = r * TILE;
+  const hit = (o) => o && o.x < tx + TILE && o.x + 32 > tx && o.y < ty + TILE && o.y + 32 > ty;
+  if (G.player && G.player.alive && hit(G.player)) return true;
+  for (let i = 0; i < G.enemies.length; i++) if (G.enemies[i].alive && hit(G.enemies[i])) return true;
+  return false;
+}
+
+/* ---------- tijolos: dano em 3 camadas + restauração ---------- */
+function damageBrick(c, r, dmg, hitX, hitY) {
+  const i = idx(c, r);
+  if (terrain[i] !== T_BRICK) return;
+  brickHp[i] = Math.max(0, brickHp[i] - dmg);
+  spawnBrickDust(c, r, hitX, hitY, 4);
+  if (brickHp[i] === 0) {
+    terrain[i] = T_FLOOR; brickHp[i] = 0;
+    if (!destroyedBricks.some(d => d.c === c && d.r === r)) destroyedBricks.push({ c: c, r: r });
+    spawnBrickBurst(c, r);
+    sfx('brickBreak');
+  } else {
+    sfx('brickCrack');
+  }
+}
+function restoreBrick(c, r) {
+  const i = idx(c, r);
+  if (terrain[i] !== T_FLOOR || tileBlockedByTank(c, r)) return false;
+  terrain[i] = T_BRICK; brickHp[i] = BRICK_HP;
+  destroyedBricks = destroyedBricks.filter(d => !(d.c === c && d.r === r));
+  spawnRepairFx(c, r);
+  sfx('repair');
+  return true;
+}
+/* Escudo da base: 1 tijolo do anel por vez (prioriza o topo, que é o caminho natural do Demolidor) */
+function repairOneRing() {
+  const order = [1, 2, 0, 3, 4, 5, 6, 7];          // [14,13],[15,13] primeiro
+  for (let k = 0; k < order.length; k++) {
+    const c = RING[order[k]][0], r = RING[order[k]][1];
+    if (terrain[idx(c, r)] === T_FLOOR && !tileBlockedByTank(c, r)) {
+      terrain[idx(c, r)] = T_BRICK; brickHp[idx(c, r)] = BRICK_HP;
+      destroyedBricks = destroyedBricks.filter(d => !(d.c === c && d.r === r));
+      spawnRepairFx(c, r); sfx('repair');
+      return true;
+    }
+  }
+  return false;
+}
+/* Reparo de muros: prioriza o anel do Núcleo, depois a ordem em que os tijolos caíram */
+function repairOneBrick() {
+  const arr = destroyedBricks.slice().sort((a, b) => (isRing(b.c, b.r) ? 1 : 0) - (isRing(a.c, a.r) ? 1 : 0));
+  for (let k = 0; k < arr.length; k++) {
+    const d = arr[k];
+    if (terrain[idx(d.c, d.r)] === T_FLOOR && !tileBlockedByTank(d.c, d.r)) {
+      terrain[idx(d.c, d.r)] = T_BRICK; brickHp[idx(d.c, d.r)] = BRICK_HP;
+      destroyedBricks = destroyedBricks.filter(x => !(x.c === d.c && x.r === d.r));
+      spawnRepairFx(d.c, d.r); sfx('repair');
+      return true;
+    }
+  }
+  return false;
+}
+
+/* =====================================================================
+   BUSCA DE CAMINHO — nós são posições 2x2 tiles (canto sup. esq. do tanque)
+   ===================================================================== */
+const NODE_W = COLS - 1, NODE_H = ROWS - 1, NODE_N = NODE_W * NODE_H;
+const NODE_SOLID = new Uint8Array(COLS * ROWS);   // 1 = aço/água/núcleo bloqueiam; tijolo é penetrável com custo
+
+function nodePenalty(c, r) {
+  // custo extra por tijolos dentro dos 4 tiles do nó; -1 = impassável
+  let cost = 1, i = idx(c, r);
+  const t0 = terrain[i], t1 = terrain[i + 1], t2 = terrain[i + COLS], t3 = terrain[i + COLS + 1];
+  if (t0 === T_STEEL || t0 === T_WATER || t0 === T_CORE) return -1;
+  if (t1 === T_STEEL || t1 === T_WATER || t1 === T_CORE) return -1;
+  if (t2 === T_STEEL || t2 === T_WATER || t2 === T_CORE) return -1;
+  if (t3 === T_STEEL || t3 === T_WATER || t3 === T_CORE) return -1;
+  if (t0 === T_BRICK) cost += 6; if (t1 === T_BRICK) cost += 6;
+  if (t2 === T_BRICK) cost += 6; if (t3 === T_BRICK) cost += 6;
+  return cost;
+}
+
+/* Dijkstra a partir do nó (sc,sr); retorna {dist, prev}. Custo = 1 por passo livre + 6 por tijolo novo. */
+function computeNodeField(sc, sr, tankPen) {
+  const dist = new Float32Array(NODE_N).fill(Infinity);
+  const prev = new Int16Array(NODE_N).fill(-1);
+  if (sc < 0 || sr < 0 || sc >= NODE_W || sr >= NODE_H) return { dist: dist, prev: prev };
+  const heapD = [], heapI = [];
+  const push = (d, n) => {
+    let k = heapD.length; heapD.push(d); heapI.push(n);
+    while (k > 0) { const p = (k - 1) >> 1; if (heapD[p] <= heapD[k]) break;
+      let td = heapD[p]; heapD[p] = heapD[k]; heapD[k] = td; let ti = heapI[p]; heapI[p] = heapI[k]; heapI[k] = ti; k = p; }
+  };
+  const pop = () => {
+    const d = heapD[0], n = heapI[0]; const ld = heapD.pop(), li = heapI.pop();
+    if (heapD.length) { heapD[0] = ld; heapI[0] = li; let k = 0;
+      for (;;) { let l = k * 2 + 1, r = l + 1, m = k;
+        if (l < heapD.length && heapD[l] < heapD[m]) m = l;
+        if (r < heapD.length && heapD[r] < heapD[m]) m = r;
+        if (m === k) break;
+        let td = heapD[m]; heapD[m] = heapD[k]; heapD[k] = td; let ti = heapI[m]; heapI[m] = heapI[k]; heapI[k] = ti; k = m; } }
+    return { d: d, n: n };
+  };
+  const start = sr * NODE_W + sc;
+  dist[start] = 0; push(0, start);
+  while (heapD.length) {
+    const top = pop(); const d = top.d, n = top.n;
+    if (d > dist[n] + 1e-6) continue;
+    const c = n % NODE_W, r = (n / NODE_W) | 0;
+    for (let dir = 0; dir < 4; dir++) {
+      const nc = c + DIR_X[dir], nr = r + DIR_Y[dir];
+      if (nc < 0 || nr < 0 || nc >= NODE_W || nr >= NODE_H) continue;
+      const np = nodePenalty(nc, nr);
+      if (np < 0) continue;
+      // penalidade só pela faixa nova (coluna ou linha que entra)
+      let add = 1;
+      if (dir === RIGHT) { const a = idx(nc + 1, nr); if (terrain[a] === T_BRICK) add += 6; if (terrain[a + COLS] === T_BRICK) add += 6; }
+      else if (dir === LEFT) { const a = idx(nc, nr); if (terrain[a] === T_BRICK) add += 6; if (terrain[a + COLS] === T_BRICK) add += 6; }
+      else if (dir === DOWN) { const a = idx(nc, nr + 1); if (terrain[a] === T_BRICK) add += 6; if (terrain[a + 1] === T_BRICK) add += 6; }
+      else { const a = idx(nc, nr); if (terrain[a] === T_BRICK) add += 6; if (terrain[a + 1] === T_BRICK) add += 6; }
+      const ni = nr * NODE_W + nc;
+      if (tankPen && tankPen[ni]) add += 10;        // nó ocupado por outro tanque: evita e contorna
+      const nd = d + add;
+      if (nd < dist[ni] - 1e-6) { dist[ni] = nd; prev[ni] = n; push(nd, ni); }
+    }
+  }
+  return { dist: dist, prev: prev };
+}
+
+/* Traça o tiro a partir do nó (c,r) na direção d. Retorna o primeiro obstáculo (tijolo/núcleo) ou null. */
+function laneFirstBlock(c, r, d) {
+  let cc, rr;
+  if (d === DOWN) { cc = c + 1; rr = r + 2; }
+  else if (d === UP) { cc = c + 1; rr = r - 1; }
+  else if (d === RIGHT) { cc = c + 2; rr = r + 1; }
+  else { cc = c - 1; rr = r + 1; }
+  const dc = DIR_X[d], dr = DIR_Y[d];
+  while (cc >= 0 && rr >= 0 && cc < COLS && rr < ROWS) {
+    const t = terrain[idx(cc, rr)];
+    if (t === T_BRICK) return { kind: 'brick', c: cc, r: rr, cost: brickHp[idx(cc, rr)] };
+    if (t === T_CORE) return { kind: 'core', c: cc, r: rr, cost: 0 };
+    if (t === T_STEEL) return null;
+    cc += dc; rr += dr;
+  }
+  return null;
+}
+
+/* Plano do Demolidor: nó de tiro + caminho que minimiza (passos + tijolos a abrir + tiros no alvo). */
+function computeAssaultPlan(e) {
+  const sc = clamp(Math.round(e.x / TILE), 0, NODE_W - 1), sr = clamp(Math.round(e.y / TILE), 0, NODE_H - 1);
+  /* penaliza nós ocupados por outros tanques para não criar congestionamento/impasse nas portas */
+  const tankPen = new Uint8Array(NODE_N);
+  const mark = (o) => {
+    if (!o || o === e || !o.alive || (o.respawnTimer !== undefined && o.respawnTimer > 0)) return;
+    const c0 = clamp(Math.floor((o.x + 15.99) / TILE), 0, COLS - 2), r0 = clamp(Math.floor((o.y + 15.99) / TILE), 0, ROWS - 2);
+    // ocupa até 4 nós (o tanque pode estar desalinhado em relação à grade de nós)
+    for (let dc = -1; dc <= 0; dc++) for (let dr = -1; dr <= 0; dr++) {
+      const nc = c0 + dc, nr = r0 + dr;
+      if (nc < 0 || nr < 0 || nc >= NODE_W || nr >= NODE_H) continue;
+      if (o.x < (nc + 2) * TILE && o.x + 32 > nc * TILE && o.y < (nr + 2) * TILE && o.y + 32 > nr * TILE) tankPen[nr * NODE_W + nc] = 1;
+    }
+  };
+  for (let i = 0; i < G.enemies.length; i++) mark(G.enemies[i]);
+  mark(G.player);
+  const field = computeNodeField(sc, sr, tankPen);
+  let best = null, bestIdx = -1;
+  for (let r = 0; r < NODE_H; r++) for (let c = 0; c < NODE_W; c++) {
+    const n = r * NODE_W + c;
+    const d0 = field.dist[n];
+    if (!isFinite(d0)) continue;
+    for (let d = 0; d < 4; d++) {
+      const blk = laneFirstBlock(c, r, d);
+      if (!blk) continue;
+      const total = d0 + blk.cost;
+      if (best === null || total < best.total - 1e-6) {
+        best = { total: total, goalC: c, goalR: r, shotDir: d, target: blk };
+        bestIdx = n;
+      }
+    }
+  }
+  if (!best) return null;
+  const path = [];
+  let cur = bestIdx;
+  const startIdx = sr * NODE_W + sc;
+  let guard = 0;
+  while (cur !== -1 && guard++ < 600) {
+    path.push({ c: cur % NODE_W, r: (cur / NODE_W) | 0 });
+    if (cur === startIdx) break;
+    cur = field.prev[cur];
+  }
+  path.reverse();
+  if (path.length === 0 || path[0].c !== sc || path[0].r !== sr) path.unshift({ c: sc, r: sr });
+  return { path: path, goalC: best.goalC, goalR: best.goalR, shotDir: best.shotDir, target: best.target };
+}
+
+
+/* ================= 20_run.js ================= */
+/* =====================================================================
+   RUN: estado da partida, ondas, dano, sucata, módulos
+   ===================================================================== */
+function newRun() {
+  buildMap();
+  G.enemies = []; G.bullets = []; G.pickups = []; G.fx = []; G.particles = []; G.texts = [];
+  G.core = { hp: CORE_HP_MAX, max: CORE_HP_MAX };
+  G.scrap = START_SCRAP;
+  G.lives = PLAYER_LIVES;
+  G.up = { cadencia: 0, tiroDuplo: 0, ricochete: 0, escudoBase: 0, reparoMuros: 0, velocidade: 0 };
+  G.timers = { escudo: 0, reparo: 0 };
+  G.player = {
+    isPlayer: true, x: PLAYER_SPAWN.c * TILE, y: PLAYER_SPAWN.r * TILE, dir: UP, hp: PLAYER_HP,
+    alive: true, invuln: 1.5, fireCd: 0, respawnTimer: 0, animT: 0, moving: false, muzzle: 0
+  };
+  G.lastKnown = null;
+  G.ending = null; G.paused = false; G.shake = 0; G.coreFlash = 0; G.hitFlash = 0; G.reason = '';
+  G.runTime = 0; G.wave = 0; G.waveState = 'intro'; G.waveTimer = 0;
+  G.spawnQueue = []; G.spawnTimer = 0; G.draft = null;
+  G.stats = { kills: 0, byType: { B: 0, D: 0, P: 0 }, scrapEarned: 0, scrapCollected: 0, shots: 0,
+              time: 0, waveReached: 1, upgrades: [] };
+}
+
+function playerSpeedPx() { return PLAYER_SPEED[G.up.velocidade] * TILE; }
+function playerFireInterval() { return PLAYER_FIRE[G.up.cadencia]; }
+function escudoInterval() { return G.up.escudoBase >= 2 ? 3.0 : 5.0; }
+function reparoInterval() { return G.up.reparoMuros >= 2 ? 5.0 : 8.0; }
+
+/* ---------- ondas ---------- */
+function startWave(i, first) {
+  G.wave = i;
+  G.waveState = 'intro';
+  G.waveTimer = first ? FIRST_WAVE_GAP : WAVE_GAP;
+  G.spawnQueue = WAVES[i].slice();
+  G.spawnTimer = 0;
+  G.bullets = [];
+  G.stats.waveReached = Math.max(G.stats.waveReached, i + 1);
+  sfx('wave');
+}
+
+function updateWave(dt) {
+  if (G.ending) return;
+  if (G.waveState === 'intro') {
+    G.waveTimer -= dt;
+    if (G.waveTimer <= 0) { G.waveState = 'active'; G.spawnTimer = 0.3; }
+    return;
+  }
+  if (G.waveState === 'active') {
+    if (G.spawnQueue.length > 0) {
+      G.spawnTimer -= dt;
+      if (G.spawnTimer <= 0) {
+        if (G.enemies.length < MAX_ALIVE && trySpawnFromQueue()) G.spawnTimer = SPAWN_INTERVAL;
+        else G.spawnTimer = 0.2;
+      }
+    }
+    if (G.spawnQueue.length === 0 && G.enemies.length === 0) {
+      const bonus = WAVE_BONUS[G.wave];
+      G.scrap += bonus; G.stats.scrapEarned += bonus;
+      addFloatText(CORE_COL * TILE + 16, 200, '+' + bonus + ' SUCATA', PAL.i4, 1.2);
+      G.waveState = 'cleared'; G.waveTimer = 1.3;
+      sfx('waveClear');
+    }
+    return;
+  }
+  if (G.waveState === 'cleared') {
+    G.waveTimer -= dt;
+    if (G.waveTimer <= 0) {
+      if (G.wave >= WAVES.length - 1) beginEnding('win', 'vitoria', 0.9);
+      else openDraft();
+    }
+  }
+}
+
+function trySpawnFromQueue() {
+  const type = G.spawnQueue[0];
+  const doors = shuffle(DOORS.slice());
+  const dummy = { x: 0, y: 0 };
+  for (let i = 0; i < doors.length; i++) {
+    const x = doors[i] * TILE;
+    if (terrainFreeForTank(x, 0) && !tanksOverlap(dummy, x, 0)) {
+      G.spawnQueue.shift();
+      createEnemy(type, x, 0);
+      G.fx.push({ kind: 'spawn', x: x + 16, y: 16, t: 0, dur: 0.85 });
+      sfx('spawn');
+      return true;
+    }
+  }
+  return false;
+}
+
+function createEnemy(type, x, y) {
+  const cfg = ENEMY_TYPES[type];
+  const e = {
+    isPlayer: false, type: type, x: x, y: y, dir: DOWN, hp: cfg.hp, maxHp: cfg.hp,
+    speedPx: cfg.speed * TILE, fireInterval: cfg.fire, fireCd: 0.45 + rand(0, 0.5),
+    spawnTimer: 0.85, alive: true, moving: false, animT: 0, hitFlash: 0,
+    tele: -1, teleDir: DOWN, thinkT: 0, wantDir: DOWN, mode: 'chase', modeT: 0, crossDir: 0,
+    path: null, goalC: 0, goalR: 0, shotDir: DOWN, planT: 0, aggro: 0, repathT: 0, aimT: 0, stuck: 0
+  };
+  G.enemies.push(e);
+  return e;
+}
+
+/* ---------- Núcleo ---------- */
+function damageCore(dmg) {
+  if (G.core.hp <= 0 || G.ending) return;
+  G.core.hp = Math.max(0, G.core.hp - dmg);
+  G.coreFlash = 0.3; G.shake = Math.max(G.shake, 5);
+  const cx = CORE_COL * TILE + 16, cy = CORE_ROW * TILE + 16;
+  spawnSparks(cx + rand(-8, 8), cy + rand(-8, 8), 8, PAL.i4);
+  sfx('coreHit');
+  if (G.core.hp <= 0) {
+    spawnExplosion(cx, cy, true); spawnExplosion(cx - 14, cy - 12, true);
+    spawnExplosion(cx + 14, cy + 8, true); spawnExplosion(cx, cy + 16, true);
+    G.shake = 12;
+    G.ending = { t: 1.7, pending: 'over', reason: 'core' };
+    G.reason = 'core';
+    sfx('explode');
+  }
+}
+
+/* ---------- jogador ---------- */
+function damagePlayer(dmg) {
+  const p = G.player;
+  if (!p.alive || p.invuln > 0 || G.ending) return;
+  p.hp -= dmg;
+  G.hitFlash = 0.2; G.shake = Math.max(G.shake, 3);
+  spawnSparks(p.x + 16, p.y + 16, 6, PAL.j3);
+  sfx('playerHit');
+  if (p.hp <= 0) playerDown();
+}
+
+function playerDown() {
+  const p = G.player;
+  p.alive = false; p.hp = 0; p.invuln = 0; p.moving = false;
+  G.lives = Math.max(0, G.lives - 1);
+  spawnExplosion(p.x + 16, p.y + 16, true);
+  G.shake = 7; sfx('explode');
+  if (G.lives <= 0) beginEnding('over', 'lives', 1.3);
+  else p.respawnTimer = RESPAWN_DELAY;
+}
+
+function respawnPlayer() {
+  const p = G.player;
+  const sx = PLAYER_SPAWN.c * TILE, sy = PLAYER_SPAWN.r * TILE;
+  if (!terrainFreeForTank(sx, sy) || tanksOverlap(p, sx, sy)) { p.respawnTimer = 0.25; return; }
+  p.x = sx; p.y = sy; p.dir = UP; p.hp = PLAYER_HP; p.alive = true; p.invuln = RESPAWN_INVULN;
+  p.fireCd = 0; p.moving = false;
+  spawnRepairRingFx(sx + 16, sy + 16);
+  sfx('respawn');
+}
+
+function updatePlayerTimers(dt) {
+  const p = G.player;
+  if (p.muzzle > 0) p.muzzle -= dt;
+  if (p.alive) {
+    if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+    if (p.fireCd > 0) p.fireCd = Math.max(0, p.fireCd - dt);
+  } else if (p.respawnTimer > 0 && !G.ending) {
+    p.respawnTimer -= dt;
+    if (p.respawnTimer <= 0) respawnPlayer();
+  }
+}
+
+/* ---------- inimigos: dano e morte ---------- */
+function damageEnemy(e, dmg, fromPlayer) {
+  if (!e.alive || e.spawnTimer > 0) return;
+  e.hp -= dmg; e.hitFlash = 0.12;
+  if (fromPlayer && e.type === 'D') e.aggro = 2.0;
+  if (e.hp <= 0) killEnemy(e);
+  else { sfx('clank'); spawnSparks(e.x + 16, e.y + 16, 4, PAL.i4); }
+}
+function killEnemy(e) {
+  e.alive = false; e.hp = 0;
+  spawnExplosion(e.x + 16, e.y + 16, true);
+  G.shake = Math.max(G.shake, 3); sfx('explode');
+  G.stats.kills++; G.stats.byType[e.type]++;
+  G.pickups.push({ x: e.x + 16, y: e.y + 16, t: 0, life: PICKUP_LIFE });
+}
+
+/* ---------- sucata ---------- */
+function updatePickups(dt) {
+  const p = G.player;
+  for (let i = G.pickups.length - 1; i >= 0; i--) {
+    const pk = G.pickups[i];
+    pk.t += dt;
+    if (pk.t >= pk.life) { G.pickups.splice(i, 1); continue; }
+    if (p.alive && Math.abs(pk.x - (p.x + 16)) < 22 && Math.abs(pk.y - (p.y + 16)) < 22) {
+      G.scrap++; G.stats.scrapCollected++;
+      addFloatText(pk.x, pk.y - 8, '+1', PAL.i4, 0.7);
+      G.fx.push({ kind: 'collect', x: pk.x, y: pk.y, t: 0, dur: 0.25 });
+      G.pickups.splice(i, 1);
+      sfx('pickup');
+    }
+  }
+}
+
+/* ---------- módulos: timers, oferta e compra ---------- */
+function updateUpgradeTimers(dt) {
+  if (G.up.escudoBase > 0) {
+    G.timers.escudo -= dt;
+    if (G.timers.escudo <= 0) { G.timers.escudo = escudoInterval(); repairOneRing(); }
+  }
+  if (G.up.reparoMuros > 0) {
+    G.timers.reparo -= dt;
+    if (G.timers.reparo <= 0) { G.timers.reparo = reparoInterval(); repairOneBrick(); }
+  }
+}
+function nextCost(id) {
+  const u = UPGRADE_BY_ID[id], lv = G.up[id];
+  return lv < u.max ? u.costs[lv] : null;
+}
+function makeOffer(id) {
+  const u = UPGRADE_BY_ID[id], lv = G.up[id];
+  if (lv >= u.max) return null;
+  const cost = u.costs[lv];
+  return { id: id, level: lv, nextLevel: lv + 1, cost: cost, affordable: G.scrap >= cost, desc: u.desc(lv) };
+}
+function buildDraft() {
+  const avail = [], locked = [];
+  for (let i = 0; i < UPGRADES.length; i++) {
+    const o = makeOffer(UPGRADES[i].id);
+    if (!o) continue;
+    (o.affordable ? avail : locked).push(o);
+  }
+  shuffle(avail); shuffle(locked);
+  let offers = avail.slice(0, 3);
+  if (offers.length < 3) offers = offers.concat(locked.slice(0, 3 - offers.length));
+  return { offers: offers, anyAffordable: avail.length > 0 };
+}
+function buyUpgrade(id, free) {
+  const cost = nextCost(id);
+  if (cost === null) return false;
+  if (!free && G.scrap < cost) return false;
+  if (!free) G.scrap -= cost;
+  G.up[id]++;
+  G.stats.upgrades.push({ id: id, level: G.up[id] });
+  if (id === 'escudoBase') G.timers.escudo = escudoInterval();
+  if (id === 'reparoMuros') G.timers.reparo = reparoInterval();
+  sfx('upgrade');
+  return true;
+}
+function openDraft() {
+  G.draft = buildDraft();
+  G.scene = 'draft';
+  G.bullets = [];
+  showDraftOverlay();
+}
+function continueAfterDraft() {
+  G.draft = null;
+  G.scene = 'play';
+  hideOverlay();
+  startWave(G.wave + 1, false);
+}
+
+/* ---------- fim de run ---------- */
+function beginEnding(pending, reason, delay) {
+  if (G.ending) return;
+  G.ending = { t: delay, pending: pending, reason: reason };
+  G.reason = reason;
+  if (pending === 'win') sfx('victory');
+}
+function finishEnding() {
+  const pending = G.ending ? G.ending.pending : 'over';
+  G.ending = null;
+  if (pending === 'win') {
+    G.scene = 'win';
+    showWinOverlay();
+  } else {
+    G.scene = 'over';
+    if (G.reason === 'lives') sfx('gameover');
+    showOverOverlay();
+  }
+}
+
+
+/* ================= 30_ai.js ================= */
+/* =====================================================================
+   MOVIMENTO EM GRADE + IA DOS 3 INIMIGOS
+   Tanque = pegada lógica 32x32 (2x2 tiles); vira só alinhado a múltiplos de 16.
+   ===================================================================== */
+function snappedPos(t, dir) {
+  let nx = t.x, ny = t.y;
+  if (dir === UP || dir === DOWN) nx = Math.round(t.x / TILE) * TILE;
+  else ny = Math.round(t.y / TILE) * TILE;
+  return { x: nx, y: ny };
+}
+function tankTryTurn(t, dir) {
+  if (t.dir === dir) return true;
+  const s = snappedPos(t, dir);
+  if (s.x === t.x && s.y === t.y) { t.dir = dir; return true; }
+  if (!tankCanBeAt(t, s.x, s.y)) return false;
+  t.x = s.x; t.y = s.y; t.dir = dir;
+  return true;
+}
+/* Anda em linha reta; para colado no obstáculo. Retorna a distância percorrida. */
+function tankAdvance(t, dist) {
+  if (dist <= 0) return 0;
+  const dx = DIR_X[t.dir], dy = DIR_Y[t.dir];
+  let moved = 0, remaining = dist, guard = 0;
+  while (remaining > 1e-6 && guard++ < 64) {
+    const stepLen = Math.min(1, remaining);
+    const nx = t.x + dx * stepLen, ny = t.y + dy * stepLen;
+    if (!tankCanBeAt(t, nx, ny)) break;
+    t.x = nx; t.y = ny; moved += stepLen; remaining -= stepLen;
+  }
+  if (moved > 0.01) { t.moving = true; t.animT += moved; t.treadFrame = (Math.floor(t.animT / 6) & 1); } else t.moving = false;
+  return moved;
+}
+
+/* ---------- visão / linha de tiro ---------- */
+function playerVisible() { const p = G.player; return p.alive && !isBushTank(p); }
+function playerCenter() { const p = G.player; return { x: p.x + 16, y: p.y + 16 }; }
+/* O jogador está na mira se estiver a ≤10px do eixo do cano, à frente, e sem tijolo/aço/núcleo no caminho. */
+function enemyLineClear(e, d, tx, ty) {
+  const ex = e.x + 16, ey = e.y + 16, dx = DIR_X[d], dy = DIR_Y[d];
+  const rx = tx - ex, ry = ty - ey;
+  if (dx !== 0) { if (Math.abs(ry) > 10 || rx * dx <= 0) return false; }
+  else { if (Math.abs(rx) > 10 || ry * dy <= 0) return false; }
+  let c, r, stepC = 0, stepR = 0;
+  if (dx !== 0) { c = Math.floor((ex + dx * 17) / TILE); r = Math.floor(ey / TILE); stepC = dx; }
+  else { c = Math.floor(ex / TILE); r = Math.floor((ey + dy * 17) / TILE); stepR = dy; }
+  const tCol = Math.floor(tx / TILE), tRow = Math.floor(ty / TILE);
+  let guard = 0;
+  while (c >= 0 && r >= 0 && c < COLS && r < ROWS && guard++ < 40) {
+    const t = terrain[idx(c, r)];
+    if (t === T_BRICK || t === T_STEEL || t === T_CORE) return false;
+    if (dx > 0 && c >= tCol) return true;
+    if (dx < 0 && c <= tCol) return true;
+    if (dy > 0 && r >= tRow) return true;
+    if (dy < 0 && r <= tRow) return true;
+    c += stepC; r += stepR;
+  }
+  return false;
+}
+/* Tijolo imediatamente à frente da pegada do tanque? */
+function brickAhead(e, d) {
+  const c0 = Math.floor((e.x + 0.5) / TILE), c1 = Math.floor((e.x + 31.5) / TILE);
+  const r0 = Math.floor((e.y + 0.5) / TILE), r1 = Math.floor((e.y + 31.5) / TILE);
+  if (d === DOWN) return tileAt(c0, r1 + 1) === T_BRICK || tileAt(c1, r1 + 1) === T_BRICK;
+  if (d === UP) return tileAt(c0, r0 - 1) === T_BRICK || tileAt(c1, r0 - 1) === T_BRICK;
+  if (d === RIGHT) return tileAt(c1 + 1, r0) === T_BRICK || tileAt(c1 + 1, r1) === T_BRICK;
+  return tileAt(c0 - 1, r0) === T_BRICK || tileAt(c0 - 1, r1) === T_BRICK;
+}
+
+/* ---------- tiro inimigo ---------- */
+function enemyShoot(e, dirOverride) {
+  const d = (dirOverride === undefined) ? e.dir : dirOverride;
+  const cx = e.x + 16 + DIR_X[d] * 13, cy = e.y + 16 + DIR_Y[d] * 13;
+  G.bullets.push({ owner: 'E', x: cx, y: cy, dir: d, speed: ENEMY_BULLET_SPEED * TILE, bounces: 0, big: e.type === 'P', dead: false });
+  G.fx.push({ kind: 'muzzle', x: e.x + 16 + DIR_X[d] * 14, y: e.y + 16 + DIR_Y[d] * 14, dir: d, t: 0, dur: 0.07 });
+  e.fireCd = e.fireInterval;
+  sfx(e.type === 'P' ? 'heavyFire' : 'enemyFire');
+}
+function maybeShootAtPlayer(e) {
+  if (e.fireCd > 0 || e.tele >= 0) return false;
+  const p = G.player;
+  if (!p.alive || isBushTank(p)) return false;
+  if (enemyLineClear(e, e.dir, p.x + 16, p.y + 16)) { enemyShoot(e); return true; }
+  return false;
+}
+
+/* ---------- navegação gulosa ---------- */
+function scoutTargetCenter() {
+  const p = G.player;
+  if (p.alive && !isBushTank(p)) return { x: p.x + 16, y: p.y + 16 };
+  if (G.lastKnown && G.runTime - G.lastKnown.t <= 2.0) return { x: G.lastKnown.x + 16, y: G.lastKnown.y + 16 };
+  return null;
+}
+function dirCandidates(e, tgt, verticalFirst) {
+  const dx = tgt.x - (e.x + 16), dy = tgt.y - (e.y + 16);
+  const h = dx > 0 ? RIGHT : LEFT, v = dy > 0 ? DOWN : UP;
+  const hOpp = dx > 0 ? LEFT : RIGHT, vOpp = dy > 0 ? UP : DOWN;
+  if (verticalFirst) return [v, h, vOpp, hOpp];
+  return Math.abs(dx) > Math.abs(dy) ? [h, v, hOpp, vOpp] : [v, h, vOpp, hOpp];
+}
+/* Dá para encarar e começar a andar nessa direção a partir da posição alinhada? */
+function enemyCanGo(e, d) {
+  const s = snappedPos(e, d);
+  if ((s.x !== e.x || s.y !== e.y) && !tankCanBeAt(e, s.x, s.y)) return false;
+  return tankCanBeAt(e, s.x + DIR_X[d] * 4, s.y + DIR_Y[d] * 4);
+}
+function chooseEnemyDir(e, cands) {
+  for (let i = 0; i < cands.length; i++) if (enemyCanGo(e, cands[i])) return cands[i];
+  return -1;
+}
+
+/* ---------- BATEDOR (B): rápido, 70% persegue / 30% cruza, foca o jogador ---------- */
+function decideScout(e) {
+  const tgt = scoutTargetCenter();
+  e.thinkT = 1.0;
+  if (tgt && Math.random() < 0.7) {
+    e.mode = 'chase';
+  } else {
+    e.mode = 'cross';
+    e.crossDir = Math.random() < 0.5 ? -1 : 1;
+    if (tgt) e.crossDir = (tgt.x >= e.x + 16) ? 1 : -1;
+    const h = e.crossDir > 0 ? RIGHT : LEFT;
+    if (!enemyCanGo(e, h)) e.crossDir = -e.crossDir;
+  }
+}
+function aiScout(e, dt) {
+  e.thinkT -= dt;
+  if (e.thinkT <= 0) decideScout(e);
+  maybeShootAtPlayer(e);
+  const tgt = scoutTargetCenter();
+  let cands;
+  if (e.mode === 'chase' && tgt) cands = dirCandidates(e, tgt, false);
+  else {
+    const h = e.crossDir > 0 ? RIGHT : LEFT;
+    cands = [h, UP, DOWN, h === RIGHT ? LEFT : RIGHT];
+  }
+  const want = chooseEnemyDir(e, cands);
+  if (want < 0) {
+    e.moving = false;
+    if (e.fireCd <= 0 && brickAhead(e, e.dir)) enemyShoot(e);
+    e.thinkT = Math.min(e.thinkT, 0.15);
+    return;
+  }
+  if (e.dir !== want && !tankTryTurn(e, want)) { e.thinkT = Math.min(e.thinkT, 0.1); return; }
+  const moved = tankAdvance(e, e.speedPx * dt);
+  if (moved <= 0.001) {
+    if (e.fireCd <= 0 && brickAhead(e, e.dir)) enemyShoot(e);
+    e.thinkT = Math.min(e.thinkT, 0.2);
+  }
+  maybeShootAtPlayer(e);
+}
+
+/* ---------- DEMOLIDOR (D): 2 HP, foca o anel do Núcleo; ignora o jogador (2 s de aggro se levar tiro) ---------- */
+function aiChasePlayer(e, dt) {
+  maybeShootAtPlayer(e);
+  const tgt = scoutTargetCenter();
+  if (!tgt) { e.moving = false; return; }
+  const want = chooseEnemyDir(e, dirCandidates(e, tgt, false));
+  if (want < 0) { e.moving = false; if (e.fireCd <= 0 && brickAhead(e, e.dir)) enemyShoot(e); return; }
+  if (e.dir !== want && !tankTryTurn(e, want)) { e.moving = false; return; }
+  const moved = tankAdvance(e, e.speedPx * dt);
+  if (moved <= 0.001 && e.fireCd <= 0 && brickAhead(e, e.dir)) enemyShoot(e);
+  maybeShootAtPlayer(e);
+}
+function planDemolisher(e) {
+  const plan = computeAssaultPlan(e);
+  e.planT = 0.55;
+  if (!plan) { e.path = null; return; }
+  e.path = plan.path;
+  e.goalC = plan.goalC; e.goalR = plan.goalR; e.shotDir = plan.shotDir;
+}
+function aiDemolisher(e, dt) {
+  if (e.aggro > 0) { e.aggro -= dt; aiChasePlayer(e, dt); return; }
+  e.planT -= dt;
+  if (!e.path || e.planT <= 0) planDemolisher(e);
+  const path = e.path;
+  if (!path || path.length === 0) { e.moving = false; return; }
+  const target = path.length > 1 ? path[1] : path[0];
+  const tx = target.c * TILE, ty = target.r * TILE;
+  const dx = tx - e.x, dy = ty - e.y;
+  if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) {
+    path.shift();
+    if (path.length <= 1) {                         // chegou ao nó de tiro
+      e.moving = false;
+      if (e.dir !== e.shotDir) tankTryTurn(e, e.shotDir);
+      if (e.dir === e.shotDir && e.fireCd <= 0) enemyShoot(e, e.shotDir);
+      e.planT = Math.min(e.planT, 0.3);
+    }
+    return;
+  }
+  const want = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? RIGHT : LEFT) : (dy > 0 ? DOWN : UP);
+  if (e.dir !== want && !tankTryTurn(e, want)) { e.moving = false; e.planT = Math.min(e.planT, 0.2); return; }
+  if (!terrainFreeForTank(tx, ty)) {               // tijolo no próximo nó: abre caminho a tiros
+    e.moving = false;
+    if (e.fireCd <= 0 && (brickAhead(e, e.dir) || brickAhead(e, want))) enemyShoot(e, want);
+    return;
+  }
+  const moved = tankAdvance(e, e.speedPx * dt);
+  if (moved <= 0.001) e.planT = Math.min(e.planT, 0.3);   // outro tanque na frente: reavalia
+}
+
+/* ---------- PESADO (P): lento, 3 HP, avança na vertical e dispara com telegrafo de 0,4 s ---------- */
+function heavyAimDir(e) {
+  const p = G.player;
+  if (!p.alive || isBushTank(p)) return -1;
+  const px = p.x + 16, py = p.y + 16;
+  for (let d = 0; d < 4; d++) {
+    const s = snappedPos(e, d);
+    if ((s.x !== e.x || s.y !== e.y) && !tankCanBeAt(e, s.x, s.y)) continue;
+    if (enemyLineClear(e, d, px, py)) return d;
+  }
+  return -1;
+}
+function findBrickDir(e) {
+  for (let d = 0; d < 4; d++) {
+    const s = snappedPos(e, d);
+    if ((s.x !== e.x || s.y !== e.y) && !tankCanBeAt(e, s.x, s.y)) continue;
+    if (brickAhead({ x: s.x, y: s.y }, d)) return d;
+  }
+  return -1;
+}
+function startTelegraph(e, d) {
+  e.tele = 0.4; e.teleDir = d; sfx('charge');
+}
+function aiHeavy(e, dt) {
+  if (e.tele >= 0) {                               // carregando: parado, brilho na ponta do cano
+    e.tele -= dt; e.moving = false;
+    if (e.tele <= 0) { e.tele = -1; enemyShoot(e, e.teleDir); e.fireCd = e.fireInterval; }
+    return;
+  }
+  e.thinkT -= dt;
+  const aim = heavyAimDir(e);
+  if (aim >= 0) {                                  // jogador na linha de tiro: para, vira e telegrafa
+    if (e.dir !== aim && !tankTryTurn(e, aim)) { e.moving = false; e.thinkT = Math.min(e.thinkT, 0.1); return; }
+    e.moving = false;
+    if (e.fireCd <= 0) startTelegraph(e, aim);
+    return;
+  }
+  if (e.thinkT <= 0) {
+    e.thinkT = 0.25;
+    const tgt = scoutTargetCenter() || { x: CORE_COL * TILE + 16, y: CORE_ROW * TILE + 16 };
+    const cands = dirCandidates(e, tgt, true);     // prioridade vertical
+    const want = chooseEnemyDir(e, cands);
+    if (want < 0) {
+      if (brickAhead(e, e.dir)) e.wantDir = e.dir;
+      else { const bd = findBrickDir(e); e.wantDir = bd >= 0 ? bd : e.dir; }
+    } else {
+      if (e.dir !== want && !tankTryTurn(e, want)) { e.thinkT = 0.1; return; }
+      e.wantDir = want;
+    }
+  }
+  const d = e.wantDir;
+  if (e.dir !== d && !tankTryTurn(e, d)) { e.moving = false; e.thinkT = 0.1; return; }
+  const aheadBlocked = !tankCanBeAt(e, e.x + DIR_X[d] * 3, e.y + DIR_Y[d] * 3);
+  if (aheadBlocked) {
+    e.moving = false;
+    if (brickAhead(e, d)) { if (e.fireCd <= 0) startTelegraph(e, d); }
+    else e.thinkT = 0.05;
+    return;
+  }
+  const moved = tankAdvance(e, e.speedPx * dt);
+  if (moved <= 0.001) e.thinkT = Math.min(e.thinkT, 0.1);
+}
+
+/* ---------- atualização de um inimigo ---------- */
+function updateEnemy(e, dt) {
+  if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+  if (e.spawnTimer > 0) { e.spawnTimer -= dt; e.moving = false; return; }   // teletransporte de entrada
+  if (e.fireCd > 0) e.fireCd = Math.max(0, e.fireCd - dt);
+  if (e.type === 'B') aiScout(e, dt);
+  else if (e.type === 'D') aiDemolisher(e, dt);
+  else aiHeavy(e, dt);
+}
+
+
+/* ================= 35_combat.js ================= */
+/* =====================================================================
+   COMBATE: jogador (movimento + tiro), projéteis e colisões
+   ===================================================================== */
+const INPUT = { up: 0, down: 0, left: 0, right: 0, fire: 0 };
+
+function updatePlayer(dt) {
+  const p = G.player;
+  if (G.ending || !p.alive) { if (p) p.moving = false; return; }
+  let want = -1;
+  if (INPUT.up) want = UP; else if (INPUT.down) want = DOWN; else if (INPUT.left) want = LEFT; else if (INPUT.right) want = RIGHT;
+  if (want >= 0) {
+    if (want !== p.dir) {
+      if ((want + 2) % 4 === p.dir) p.dir = want;     // ré é imediata
+      else tankTryTurn(p, want);                     // perpendicular: só alinhado à grade
+    }
+    if (want === p.dir) tankAdvance(p, playerSpeedPx() * dt);
+    else p.moving = false;
+  } else p.moving = false;
+  if (INPUT.fire && p.fireCd <= 0) playerShoot(p);
+}
+
+function playerShoot(p) {
+  const d = p.dir, cx = p.x + 16, cy = p.y + 16;
+  const shots = G.up.tiroDuplo > 0 ? [-4, 4] : [0];
+  const ox = (d === UP || d === DOWN) ? 1 : 0, oy = (d === LEFT || d === RIGHT) ? 1 : 0;
+  const offs = (d === UP || d === LEFT) ? shots.slice().reverse() : shots;   // [esq, dir] ou [cima, baixo] coerente com o sprite
+  for (let i = 0; i < offs.length; i++) {
+    G.bullets.push({
+      owner: 'P', x: cx + DIR_X[d] * 13 + ox * offs[i], y: cy + DIR_Y[d] * 13 + oy * offs[i],
+      dir: d, speed: PLAYER_BULLET_SPEED * TILE, bounces: G.up.ricochete, big: false, dead: false
+    });
+  }
+  p.fireCd = playerFireInterval();
+  G.stats.shots++;
+  G.fx.push({ kind: 'muzzle', x: cx + DIR_X[d] * 15, y: cy + DIR_Y[d] * 15, dir: d, t: 0, dur: 0.06 });
+  sfx('shoot');
+}
+
+function updateBullets(dt) {
+  for (let i = 0; i < G.bullets.length; i++) {
+    const b = G.bullets[i];
+    if (b.dead) continue;
+    const total = b.speed * dt;
+    const steps = Math.max(1, Math.ceil(total / 3));
+    const stepLen = total / steps;
+    for (let s = 0; s < steps && !b.dead; s++) {
+      b.x += DIR_X[b.dir] * stepLen;
+      b.y += DIR_Y[b.dir] * stepLen;
+      collideBullet(b);
+    }
+  }
+  if (G.bullets.some(b => b.dead)) G.bullets = G.bullets.filter(b => !b.dead);
+}
+
+function collideBullet(b) {
+  /* 1) sai da arena */
+  if (b.x < 0 || b.x >= VIEW_W || b.y < 0 || b.y >= ARENA_H) {
+    b.dead = true; spawnSparks(b.x, b.y, 3, b.owner === 'P' ? PAL.j3 : PAL.i3); return;
+  }
+  /* 2) terreno */
+  const c = Math.floor(b.x / TILE), r = Math.floor(b.y / TILE);
+  const t = terrain[idx(c, r)];
+  if (t === T_STEEL) {
+    if (b.owner === 'P' && b.bounces > 0) {          // Ricochete: 1 ou 2 quiques no aço
+      b.bounces--; b.dir = (b.dir + 2) % 4;
+      let guard = 0;
+      while (guard++ < 30) {
+        const cc = Math.floor(b.x / TILE), rr = Math.floor(b.y / TILE);
+        if (!inField(cc, rr) || terrain[idx(cc, rr)] !== T_STEEL) break;
+        b.x += DIR_X[b.dir] * 2; b.y += DIR_Y[b.dir] * 2;
+      }
+      b.x += DIR_X[b.dir] * 2; b.y += DIR_Y[b.dir] * 2;
+      addFxSpark(b.x, b.y); spawnSparks(b.x, b.y, 5, PAL.i4); sfx('bounce');
+      return;
+    }
+    b.dead = true; addFxSpark(b.x, b.y); spawnSparks(b.x, b.y, 4, PAL.i4); sfx('steel'); return;
+  }
+  if (t === T_BRICK) {
+    /* O tiro abre a faixa inteira da lagarta (2 tiles de largura): o tanque (2x2) consegue passar. */
+    damageBrick(c, r, 1, b.x, b.y);
+    if (b.dir === UP || b.dir === DOWN) {
+      if (inField(c - 1, r) && terrain[idx(c - 1, r)] === T_BRICK) damageBrick(c - 1, r, 1, b.x, b.y);
+    } else {
+      if (inField(c, r - 1) && terrain[idx(c, r - 1)] === T_BRICK) damageBrick(c, r - 1, 1, b.x, b.y);
+    }
+    b.dead = true; return;
+  }
+  if (t === T_CORE) { b.dead = true; spawnSparks(b.x, b.y, 6, PAL.i4); damageCore(1); return; }
+  /* 3) tanques (água e mato deixam o tiro passar) */
+  if (b.owner === 'P') {
+    for (let i = 0; i < G.enemies.length; i++) {
+      const e = G.enemies[i];
+      if (!e.alive || e.spawnTimer > 0) continue;
+      if (b.x > e.x && b.x < e.x + 32 && b.y > e.y && b.y < e.y + 32) {
+        b.dead = true; spawnSparks(b.x, b.y, 4, PAL.i4); damageEnemy(e, 1, true); return;
+      }
+    }
+  } else {
+    const p = G.player;
+    if (p.alive && p.invuln <= 0 && b.x > p.x && b.x < p.x + 32 && b.y > p.y && b.y < p.y + 32) {
+      b.dead = true; damagePlayer(1); return;
+    }
+  }
+}
+
+
+/* ================= 40_update.js ================= */
+/* =====================================================================
+   LAÇO DE SIMULAÇÃO (passo fixo de 1/60 s)
+   ===================================================================== */
+function updateLastKnown() {
+  const p = G.player;
+  if (p.alive && !isBushTank(p)) G.lastKnown = { x: p.x, y: p.y, t: G.runTime };
+}
+
+function update(dt) {
+  G.time += dt;
+  if (G.scene !== 'play') { updateFx(dt); return; }
+  if (G.paused) { updateFx(dt); return; }
+  if (G.ending) {
+    G.ending.t -= dt;
+    updateFx(dt);
+    if (G.ending.t <= 0) finishEnding();
+    return;
+  }
+  G.runTime += dt; G.stats.time += dt;
+  updateWave(dt);
+  updatePlayerTimers(dt);
+  updatePlayer(dt);
+  for (let i = 0; i < G.enemies.length; i++) updateEnemy(G.enemies[i], dt);
+  if (G.enemies.some(e => !e.alive)) G.enemies = G.enemies.filter(e => e.alive);
+  updateBullets(dt);
+  if (G.enemies.some(e => !e.alive)) G.enemies = G.enemies.filter(e => e.alive);
+  updatePickups(dt);
+  updateUpgradeTimers(dt);
+  updateLastKnown();
+  updateFx(dt);
+}
+
+
+/* ================= 50_fx.js ================= */
+/* =====================================================================
+   EFEITOS VISUAIS (partículas, explosões, textos) E SOM (WebAudio simples)
+   ===================================================================== */
+function addFxSpark(x, y) { G.fx.push({ kind: 'spark', x: x, y: y, t: 0, dur: 0.16 }); }
+function spawnSparks(x, y, n, color) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = rand(30, 110);
+    G.particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: rand(0.12, 0.32), size: Math.random() < 0.4 ? 2 : 1, color: color, grav: 0 });
+  }
+}
+function spawnBrickDust(c, r, hitX, hitY, n) {
+  const cx = c * TILE + 8, cy = r * TILE + 4;
+  const cols = [PAL.b2, PAL.b3, PAL.b1, PAL.t2];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = rand(15, 55);
+    G.particles.push({ x: (hitX !== undefined ? hitX : cx), y: (hitY !== undefined ? hitY : cy), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, t: 0, life: rand(0.25, 0.5), size: 2, color: cols[randInt(cols.length)], grav: 140 });
+  }
+}
+function spawnBrickBurst(c, r) {
+  const cx = c * TILE + 8, cy = r * TILE + 5;
+  const cols = [PAL.b2, PAL.b3, PAL.b1, PAL.b2, PAL.t2, PAL.b3];
+  for (let i = 0; i < 14; i++) {
+    const a = rand(-Math.PI, 0), sp = rand(30, 120);
+    G.particles.push({ x: cx + rand(-5, 5), y: cy + rand(-4, 4), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, t: 0, life: rand(0.3, 0.65), size: Math.random() < 0.5 ? 3 : 2, color: cols[randInt(cols.length)], grav: 260 });
+  }
+}
+function spawnExplosion(x, y, big) {
+  G.fx.push({ kind: 'explosion', x: x, y: y, t: 0, dur: big ? 0.36 : 0.24, big: big });
+  const cols = [PAL.i3, PAL.i4, PAL.p6, PAL.i2, PAL.i4];
+  const n = big ? 14 : 6;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = rand(30, big ? 170 : 90);
+    G.particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: rand(0.2, big ? 0.6 : 0.35), size: Math.random() < 0.4 ? 3 : 2, color: cols[randInt(cols.length)], grav: 0 });
+  }
+}
+function spawnRepairFx(c, r) {
+  for (let i = 0; i < 8; i++) {
+    G.particles.push({ x: c * TILE + rand(0, 16), y: r * TILE + rand(4, 20), vx: rand(-8, 8), vy: rand(-50, -20), t: 0, life: rand(0.3, 0.6), size: 2, color: i % 2 ? PAL.s0 : PAL.j3, grav: 0 });
+  }
+  G.fx.push({ kind: 'repair', x: c * TILE + 8, y: r * TILE + 8, t: 0, dur: 0.35 });
+}
+function spawnRepairRingFx(x, y) {
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    G.particles.push({ x: x + Math.cos(a) * 12, y: y + Math.sin(a) * 12, vx: Math.cos(a) * 45, vy: Math.sin(a) * 45, t: 0, life: 0.35, size: 2, color: PAL.j3, grav: 0 });
+  }
+}
+function addFloatText(x, y, str, color, dur) { G.texts.push({ x: x, y: y, str: str, color: color, t: 0, dur: dur || 0.7 }); }
+
+function updateFx(dt) {
+  for (let i = G.fx.length - 1; i >= 0; i--) { const f = G.fx[i]; f.t += dt; if (f.t >= f.dur) G.fx.splice(i, 1); }
+  for (let i = G.particles.length - 1; i >= 0; i--) {
+    const p = G.particles[i]; p.t += dt;
+    if (p.t >= p.life) { G.particles.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.grav * dt;
+  }
+  for (let i = G.texts.length - 1; i >= 0; i--) { const tx = G.texts[i]; tx.t += dt; if (tx.t >= tx.dur) G.texts.splice(i, 1); }
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 28);
+  if (G.coreFlash > 0) G.coreFlash = Math.max(0, G.coreFlash - dt);
+  if (G.hitFlash > 0) G.hitFlash = Math.max(0, G.hitFlash - dt);
+}
+
+/* ---------- som ---------- */
+const Sound = { ctx: null, master: null, muted: false, noise: null };
+function audioUnlock() {
+  try {
+    if (Sound.ctx) { if (Sound.ctx.state === 'suspended') Sound.ctx.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    Sound.ctx = new AC();
+    Sound.master = Sound.ctx.createGain(); Sound.master.gain.value = 0.22; Sound.master.connect(Sound.ctx.destination);
+    const len = Math.floor(Sound.ctx.sampleRate * 0.45), buf = Sound.ctx.createBuffer(1, len, Sound.ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    Sound.noise = buf;
+  } catch (e) { Sound.ctx = null; }
+}
+function tone(freq, to, dur, type, vol, delay) {
+  if (!Sound.ctx || Sound.muted) return;
+  const t0 = Sound.ctx.currentTime + (delay || 0);
+  const o = Sound.ctx.createOscillator(), g = Sound.ctx.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(freq, t0);
+  if (to && to !== freq) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + dur);
+  g.gain.setValueAtTime(vol || 0.25, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g); g.connect(Sound.master); o.start(t0); o.stop(t0 + dur + 0.03);
+}
+function noiseBurst(dur, vol, freq, delay) {
+  if (!Sound.ctx || Sound.muted || !Sound.noise) return;
+  const t0 = Sound.ctx.currentTime + (delay || 0);
+  const s = Sound.ctx.createBufferSource(); s.buffer = Sound.noise;
+  const f = Sound.ctx.createBiquadFilter(); f.type = 'lowpass';
+  f.frequency.setValueAtTime(freq || 1200, t0); f.frequency.exponentialRampToValueAtTime(110, t0 + dur);
+  const g = Sound.ctx.createGain(); g.gain.setValueAtTime(vol || 0.35, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  s.connect(f); f.connect(g); g.connect(Sound.master); s.start(t0); s.stop(t0 + dur + 0.03);
+}
+const SFX = {
+  shoot: () => { tone(720, 240, 0.07, 'square', 0.15); },
+  enemyFire: () => { tone(260, 140, 0.08, 'sawtooth', 0.14); },
+  heavyFire: () => { tone(150, 60, 0.16, 'sawtooth', 0.22); noiseBurst(0.12, 0.22, 900); },
+  charge: () => { tone(300, 880, 0.4, 'triangle', 0.12); },
+  brickCrack: () => { noiseBurst(0.06, 0.28, 1800); tone(200, 120, 0.05, 'square', 0.08); },
+  brickBreak: () => { noiseBurst(0.16, 0.4, 1400); tone(160, 60, 0.12, 'square', 0.12); },
+  steel: () => { tone(1500, 1100, 0.05, 'square', 0.1); noiseBurst(0.04, 0.18, 4000); },
+  bounce: () => { tone(1900, 2400, 0.06, 'triangle', 0.14); },
+  explode: () => { noiseBurst(0.32, 0.55, 1000); tone(120, 40, 0.3, 'sawtooth', 0.22); },
+  playerHit: () => { tone(200, 90, 0.18, 'square', 0.25); noiseBurst(0.1, 0.28, 1200); },
+  coreHit: () => { tone(110, 60, 0.28, 'square', 0.28); noiseBurst(0.2, 0.32, 800); },
+  pickup: () => { tone(880, 1320, 0.09, 'square', 0.14); tone(1320, 1760, 0.08, 'square', 0.1, 0.06); },
+  clank: () => { tone(420, 300, 0.05, 'square', 0.1); },
+  repair: () => { tone(520, 780, 0.09, 'triangle', 0.14); tone(780, 1040, 0.08, 'triangle', 0.1, 0.06); },
+  upgrade: () => { tone(523, 523, 0.08, 'square', 0.12); tone(659, 659, 0.08, 'square', 0.12, 0.08); tone(784, 1046, 0.16, 'square', 0.14, 0.16); },
+  respawn: () => { tone(400, 900, 0.2, 'triangle', 0.14); },
+  spawn: () => { tone(180, 420, 0.16, 'triangle', 0.07); },
+  wave: () => { tone(392, 392, 0.1, 'square', 0.1); tone(523, 523, 0.14, 'square', 0.1, 0.1); },
+  waveClear: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.13, 'square', 0.11, i * 0.09)); },
+  victory: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f, 0.22, 'square', 0.12, i * 0.13)); },
+  gameover: () => { [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.94, 0.3, 'sawtooth', 0.12, i * 0.2)); },
+  pause: () => { tone(660, 660, 0.06, 'square', 0.09); }
+};
+function sfx(name) {
+  if (Sound.muted) return;
+  try {
+    const fn = SFX[name]; if (!fn) return;
+    if (!Sound.ctx) audioUnlock();
+    if (Sound.ctx && Sound.ctx.state === 'suspended') Sound.ctx.resume().catch(() => {});
+    fn();
+  } catch (e) { /* áudio nunca derruba o jogo */ }
+}
+
+
+/* ================= 60_render.js ================= */
+/* =====================================================================
+   RENDERIZAÇÃO — canvas 480x270, sprites do kit ARTE-MVP, sel-out e HUD
+   ===================================================================== */
+const IMG = { tileset: null, walls: null, tanks: null, core: null, vfx: null };
+const FLOOR_CANVAS = document.createElement('canvas');
+FLOOR_CANVAS.width = VIEW_W; FLOOR_CANVAS.height = ARENA_H;
+
+function loadImages(done) {
+  const keys = Object.keys(IMG); let left = keys.length;
+  keys.forEach(k => {
+    const im = new Image();
+    im.onload = () => { IMG[k] = im; if (--left === 0) done(); };
+    im.onerror = () => { IMG[k] = null; if (--left === 0) done(); };
+    im.src = (typeof IMG_DATA !== 'undefined' && IMG_DATA[k]) ? IMG_DATA[k] : (k + '.png');
+  });
+}
+function prepareFloor() {
+  const fctx = FLOOR_CANVAS.getContext('2d');
+  fctx.imageSmoothingEnabled = false;
+  fctx.fillStyle = PAL.t1; fctx.fillRect(0, 0, VIEW_W, ARENA_H);
+  if (!IMG.tileset) return;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const v = floorVar[idx(c, r)] & 3;
+    fctx.drawImage(IMG.tileset, v * 16, 0, 16, 16, c * 16, r * 16, 16, 16);
+  }
+}
+
+/* ---------- texto bitmap ---------- */
+function textWidth(str, scale) { scale = scale || 1; return String(str).length * 4 * scale - scale; }
+function drawText(str, x, y, color, scale, shadow) {
+  scale = scale || 1; str = String(str).toUpperCase();
+  const pass = (ox, oy, col) => {
+    ctx.fillStyle = col;
+    for (let i = 0; i < str.length; i++) {
+      const g = FONT[str[i]] || FONT['?'];
+      for (let k = 0; k < 15; k++) if (g.charAt(k) === '1') {
+        const gx = k % 3, gy = (k / 3) | 0;
+        ctx.fillRect(Math.round(x + ox + (i * 4 + gx) * scale), Math.round(y + oy + gy * scale), scale, scale);
+      }
+    }
+  };
+  if (shadow) pass(scale, scale, shadow);
+  pass(0, 0, color);
+}
+function drawBrackets(x, y, w, h, color, len, thick) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, len, thick); ctx.fillRect(x, y, thick, len);
+  ctx.fillRect(x + w - len, y, len, thick); ctx.fillRect(x + w - thick, y, thick, len);
+  ctx.fillRect(x, y + h - thick, len, thick); ctx.fillRect(x, y + h - len, thick, len);
+  ctx.fillRect(x + w - len, y + h - thick, len, thick); ctx.fillRect(x + w - thick, y + h - len, thick, len);
+}
+
+/* ---------- mundo ---------- */
+function drawArena() {
+  ctx.drawImage(FLOOR_CANVAS, 0, 0);
+  if (!IMG.tileset) return;
+  /* água animada (300 ms por frame) */
+  const wf = Math.floor(G.time / 0.3) % 3;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (terrain[idx(c, r)] === T_WATER) ctx.drawImage(IMG.tileset, 64 + wf * 16, 0, 16, 16, c * 16, r * 16, 16, 16);
+  }
+  drawCore();
+  /* paredes: Y-sort pela base (linha de baixo por cima) */
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const t = terrain[idx(c, r)];
+    if (t === T_BRICK) {
+      const state = BRICK_HP - brickHp[idx(c, r)];      // 0 = 100%, 1 = 66%, 2 = 33%
+      ctx.drawImage(IMG.walls, clamp(state, 0, 2) * 16, 0, 16, 24, c * 16, r * 16 - 8, 16, 24);
+    } else if (t === T_STEEL) {
+      ctx.drawImage(IMG.walls, 48, 0, 16, 24, c * 16, r * 16 - 8, 16, 24);
+    }
+  }
+}
+function drawCore() {
+  const hp = G.core.hp, x = CORE_COL * TILE, y = CORE_ROW * TILE;
+  if (hp <= 0) {
+    ctx.fillStyle = PAL.p0; ctx.fillRect(x + 4, y + 14, 24, 16);
+    ctx.fillStyle = PAL.p2; ctx.fillRect(x + 8, y + 18, 8, 6); ctx.fillRect(x + 20, y + 22, 6, 4);
+    ctx.fillStyle = PAL.p1; ctx.fillRect(x + 14, y + 24, 10, 4);
+    return;
+  }
+  const state = hp >= 5 ? 0 : (hp >= 2 ? 1 : 2);
+  let alpha = 1;
+  if (state === 2) alpha = 0.55 + 0.45 * Math.abs(Math.sin(G.time * Math.PI * 4));   // pulsa a cada 0,5 s
+  ctx.globalAlpha = alpha;
+  if (IMG.core) ctx.drawImage(IMG.core, state * 32, 0, 32, 32, x, y, 32, 32);
+  ctx.globalAlpha = 1;
+  if (state >= 1 && IMG.vfx) {                         // fumaça no Núcleo danificado/crítico
+    const sf = Math.floor(G.time / 0.2) % 3;
+    ctx.globalAlpha = 0.85;
+    ctx.drawImage(IMG.vfx, 60 + sf * 12, 0, 12, 12, x + 4, y - 8 - (sf & 1) * 2, 12, 12);
+    ctx.drawImage(IMG.vfx, 60 + ((sf + 1) % 3) * 12, 0, 12, 12, x + 18, y - 5 - (sf & 1) * 2, 12, 12);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function tankShadow(t) {
+  ctx.fillStyle = 'rgba(13,11,20,0.45)';
+  ctx.fillRect(Math.round(t.x) + 6, Math.round(t.y) + 6, 24, 24);
+}
+function drawTankSprite(col, dir, frame, x, y) {
+  if (!IMG.tanks) return;
+  ctx.drawImage(IMG.tanks, col * 24, (dir * 2 + (frame & 1)) * 24, 24, 24, Math.round(x) + 4, Math.round(y) + 4, 24, 24);
+}
+function drawSmokeOn(t) {
+  if (!IMG.vfx) return;
+  const sf = Math.floor(G.time / 0.2) % 3;
+  ctx.globalAlpha = 0.82;
+  ctx.drawImage(IMG.vfx, 60 + sf * 12, 0, 12, 12, Math.round(t.x) + 10, Math.round(t.y) - 2, 12, 12);
+  ctx.globalAlpha = 1;
+}
+function drawTelegraph(e) {
+  const prog = clamp(1 - e.tele / 0.4, 0, 1);
+  const d = e.teleDir, cx = e.x + 16, cy = e.y + 16;
+  const tx = Math.round(cx + DIR_X[d] * (17 + 2 * prog)), ty = Math.round(cy + DIR_Y[d] * (17 + 2 * prog));
+  const s = 2 + Math.round(prog * 2);
+  ctx.fillStyle = PAL.i4; ctx.fillRect(tx - s - 1, ty - s - 1, 2 * s + 2, 2 * s + 2);
+  ctx.fillStyle = PAL.p6; ctx.fillRect(tx - s, ty - s, 2 * s, 2 * s);
+  ctx.fillStyle = PAL.i4; ctx.fillRect(tx - 1, ty - 1, 2, 2);
+  /* barrinha de carga acima do tanque */
+  ctx.fillStyle = PAL.p1; ctx.fillRect(Math.round(e.x) + 4, Math.round(e.y) - 2, 24, 3);
+  ctx.fillStyle = prog < 0.5 ? PAL.p6 : PAL.i4; ctx.fillRect(Math.round(e.x) + 5, Math.round(e.y) - 1, Math.round(22 * prog), 1);
+}
+function drawEntities() {
+  const p = G.player;
+  /* sombras */
+  if (p.alive && p.respawnTimer <= 0) tankShadow(p);
+  for (let i = 0; i < G.enemies.length; i++) { const e = G.enemies[i]; if (e.alive && e.spawnTimer <= 0) tankShadow(e); }
+  for (let i = 0; i < G.bullets.length; i++) {
+    const b = G.bullets[i]; ctx.fillStyle = 'rgba(13,11,20,0.45)';
+    ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y) - 1, 4, 4);
+  }
+  /* inimigos */
+  for (let i = 0; i < G.enemies.length; i++) {
+    const e = G.enemies[i];
+    if (!e.alive || e.spawnTimer > 0) continue;
+    drawTankSprite(ENEMY_TYPES[e.type].col, e.dir, e.treadFrame || 0, e.x, e.y);
+    if (e.hp < e.maxHp / 2) drawSmokeOn(e);
+    if (e.hitFlash > 0.02) drawBrackets(Math.round(e.x) + 3, Math.round(e.y) + 3, 26, 26, PAL.i4, 5, 2);
+    if (e.type === 'P' && e.tele >= 0) drawTelegraph(e);
+  }
+  /* jogador */
+  if (p.alive && p.respawnTimer <= 0) {
+    const blinkOn = p.invuln <= 0 || Math.floor(p.invuln * 10) % 2 === 0;
+    if (blinkOn) {
+      drawTankSprite(0, p.dir, p.treadFrame || 0, p.x, p.y);
+      if (p.hp === 1) drawSmokeOn(p);
+      if (p.invuln > 0) drawBrackets(Math.round(p.x) + 2, Math.round(p.y) + 2, 28, 28, PAL.j3, 6, 2);
+    }
+  }
+}
+function drawBushes() {
+  if (!IMG.tileset) return;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (terrain[idx(c, r)] === T_BUSH) {
+      const v = (c + r) & 1;
+      if (v === 0) ctx.drawImage(IMG.tileset, 112, 0, 16, 16, c * 16, r * 16, 16, 16);
+      else ctx.drawImage(IMG.tileset, 0, 16, 16, 16, c * 16, r * 16, 16, 16);
+    }
+  }
+}
+function drawPickups() {
+  for (let i = 0; i < G.pickups.length; i++) {
+    const pk = G.pickups[i];
+    const left = pk.life - pk.t;
+    if (left < 3 && Math.floor(pk.t * 10) % 2 === 0) continue;   // pisca nos últimos 3 s
+    const bob = Math.round(Math.sin(pk.t * 5) * 1.5);
+    const x = Math.round(pk.x), y = Math.round(pk.y) + bob;
+    if (IMG.vfx) ctx.drawImage(IMG.vfx, 38, 2, 8, 8, x - 4, y - 4, 8, 8);
+    ctx.fillStyle = PAL.i4; ctx.fillRect(x - 3, y - 2, 6, 4); ctx.fillRect(x - 2, y - 3, 4, 6);
+    ctx.fillStyle = PAL.p6; ctx.fillRect(x - 1, y - 1, 2, 2);
+  }
+}
+function drawBullets() {
+  for (let i = 0; i < G.bullets.length; i++) {
+    const b = G.bullets[i], d = b.dir, isP = b.owner === 'P';
+    if (!IMG.vfx) continue;
+    /* rastro */
+    ctx.globalAlpha = 0.75;
+    ctx.fillStyle = isP ? PAL.j3 : (b.big ? PAL.i4 : PAL.i3);
+    const tx = Math.round(b.x - DIR_X[d] * 8), ty = Math.round(b.y - DIR_Y[d] * 8);
+    if (d === UP || d === DOWN) ctx.fillRect(tx - 1, ty - 4, 2, 8); else ctx.fillRect(tx - 4, ty - 1, 8, 2);
+    ctx.globalAlpha = 1;
+    const sx = isP ? 1 : (b.big ? 25 : 13);
+    ctx.save();
+    ctx.translate(Math.round(b.x), Math.round(b.y));
+    ctx.rotate(d * Math.PI / 2);
+    ctx.drawImage(IMG.vfx, sx, 1, 10, 10, -5, -5, 10, 10);
+    ctx.restore();
+  }
+}
+function drawWarp(x, y, prog) {
+  const s = Math.round(4 + 10 * prog);
+  const col = Math.floor(prog * 20) % 2 === 0 ? PAL.i4 : PAL.p6;
+  ctx.fillStyle = col;
+  ctx.fillRect(Math.round(x) - s, Math.round(y) - 2, s * 2, 4);
+  ctx.fillRect(Math.round(x) - 2, Math.round(y) - s, 4, s * 2);
+  ctx.fillStyle = PAL.p6;
+  ctx.fillRect(Math.round(x) - 3, Math.round(y) - 3, 6, 6);
+  if (IMG.vfx) {
+    const r = Math.round(10 + 6 * (1 - prog));
+    ctx.drawImage(IMG.vfx, 38, 2, 8, 8, Math.round(x) - r - 4, Math.round(y) - r - 4, 8, 8);
+    ctx.drawImage(IMG.vfx, 38, 2, 8, 8, Math.round(x) + r - 4, Math.round(y) - r - 4, 8, 8);
+    ctx.drawImage(IMG.vfx, 38, 2, 8, 8, Math.round(x) - r - 4, Math.round(y) + r - 4, 8, 8);
+    ctx.drawImage(IMG.vfx, 38, 2, 8, 8, Math.round(x) + r - 4, Math.round(y) + r - 4, 8, 8);
+  }
+}
+function drawFx() {
+  for (let i = 0; i < G.fx.length; i++) {
+    const f = G.fx[i], prog = f.t / f.dur;
+    if (f.kind === 'explosion') {
+      if (!IMG.vfx) continue;
+      const frame = Math.min(3, Math.floor(prog * 4));
+      const size = f.big ? 32 : 24;
+      const c = Math.round(f.x), cy = Math.round(f.y);
+      ctx.drawImage(IMG.vfx, frame * 24, 12, 24, 24, c - (size >> 1), cy - (size >> 1), size, size);
+    } else if (f.kind === 'muzzle') {
+      if (!IMG.vfx) continue;
+      ctx.save(); ctx.translate(Math.round(f.x), Math.round(f.y)); ctx.rotate(f.dir * Math.PI / 2);
+      ctx.drawImage(IMG.vfx, 48, 0, 12, 12, -6, -6, 12, 12); ctx.restore();
+    } else if (f.kind === 'spark') {
+      if (!IMG.vfx) continue;
+      ctx.globalAlpha = 1 - prog;
+      ctx.drawImage(IMG.vfx, 38, 2, 8, 8, Math.round(f.x) - 4, Math.round(f.y) - 4, 8, 8);
+      ctx.globalAlpha = 1;
+    } else if (f.kind === 'spawn') {
+      drawWarp(f.x, f.y, clamp(prog, 0, 1));
+    } else if (f.kind === 'repair') {
+      ctx.globalAlpha = Math.max(0, 1 - prog);
+      drawBrackets(f.x - 8, f.y - 16, 16, 24, PAL.s0, 5, 2);
+      ctx.globalAlpha = 1;
+    } else if (f.kind === 'collect') {
+      ctx.globalAlpha = Math.max(0, 1 - prog);
+      ctx.fillStyle = PAL.i4;
+      const r = Math.round(4 + 12 * prog);
+      ctx.fillRect(Math.round(f.x) - r, Math.round(f.y) - 1, 3, 2); ctx.fillRect(Math.round(f.x) + r - 2, Math.round(f.y) - 1, 3, 2);
+      ctx.fillRect(Math.round(f.x) - 1, Math.round(f.y) - r, 2, 3); ctx.fillRect(Math.round(f.x) - 1, Math.round(f.y) + r - 2, 2, 3);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+function drawParticles() {
+  for (let i = 0; i < G.particles.length; i++) {
+    const p = G.particles[i];
+    ctx.globalAlpha = clamp(1 - p.t / p.life, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(Math.round(p.x - p.size / 2), Math.round(p.y - p.size / 2), p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < G.texts.length; i++) {
+    const t = G.texts[i], prog = t.t / t.dur;
+    ctx.globalAlpha = prog > 0.7 ? clamp((1 - prog) / 0.3, 0, 1) : 1;
+    drawText(t.str, Math.round(t.x - textWidth(t.str, 1) / 2), Math.round(t.y - 14 * prog), t.color, 1, PAL.p0);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- HUD (faixa inferior 480x14) ---------- */
+function drawHud() {
+  ctx.fillStyle = PAL.p0; ctx.fillRect(0, HUD_Y, VIEW_W, VIEW_H - HUD_Y);
+  ctx.fillStyle = PAL.p2; ctx.fillRect(0, HUD_Y, VIEW_W, 1);
+  const y = HUD_Y + 5;
+  drawText('ONDA ' + (G.wave + 1) + '/5', 5, y, PAL.p5, 1);
+  /* barra do Núcleo: 8 segmentos */
+  drawText('NUCLEO', 46, y, PAL.j3, 1);
+  const segCol = G.core.hp >= 5 ? PAL.j2 : (G.core.hp >= 3 ? PAL.i4 : PAL.i2);
+  for (let i = 0; i < G.core.max; i++) {
+    const sx = 74 + i * 6;
+    ctx.fillStyle = PAL.p2; ctx.fillRect(sx, y, 5, 5);
+    if (i < G.core.hp) { ctx.fillStyle = segCol; ctx.fillRect(sx, y, 5, 5); ctx.fillStyle = i < G.core.hp - 0 ? 'rgba(245,247,255,0.35)' : 'rgba(0,0,0,0)'; ctx.fillRect(sx, y, 5, 1); }
+  }
+  drawText(G.core.hp + '/8', 124, y, G.core.hp <= 2 ? PAL.i2 : PAL.p6, 1);
+  /* vidas */
+  drawText('VIDAS', 146, y, PAL.p5, 1);
+  for (let i = 0; i < PLAYER_LIVES; i++) {
+    const ix = 171 + i * 9;
+    ctx.fillStyle = i < G.lives ? PAL.j2 : PAL.p2;
+    ctx.fillRect(ix, y + 2, 7, 3); ctx.fillStyle = i < G.lives ? PAL.j3 : PAL.p2; ctx.fillRect(ix + 2, y, 3, 2); ctx.fillRect(ix + 3, y + 1, 1, 2);
+  }
+  /* inimigos restantes */
+  let remaining = G.spawnQueue.length;
+  for (let i = 0; i < G.enemies.length; i++) if (G.enemies[i].alive) remaining++;
+  drawText('INIM ' + remaining, 206, y, remaining === 0 ? PAL.s0 : PAL.p5, 1);
+  /* sucata */
+  drawText('SUCATA', 252, y, PAL.p5, 1);
+  ctx.fillStyle = PAL.i4; ctx.fillRect(280, y + 1, 4, 4); ctx.fillStyle = PAL.p6; ctx.fillRect(281, y + 2, 2, 2);
+  drawText(String(G.scrap), 287, y, PAL.i4, 1);
+  /* módulos comprados (direita) */
+  const parts = [];
+  for (let i = 0; i < UPGRADES.length; i++) {
+    const u = UPGRADES[i], lv = G.up[u.id];
+    if (lv > 0) parts.push(UPGRADE_SHORT[u.id] + (u.max > 1 ? lv : ''));
+  }
+  const modStr = parts.length ? parts.join(' ') : 'SEM MODULOS';
+  const mw = textWidth(modStr, 1);
+  drawText(modStr, 476 - mw, y, parts.length ? PAL.s0 : PAL.p4, 1);
+  /* pulso vermelho quando o Núcleo leva dano / ciano quando o jogador leva dano */
+  if (G.coreFlash > 0) {
+    ctx.globalAlpha = clamp(G.coreFlash / 0.3, 0, 1) * 0.6; ctx.fillStyle = PAL.i2;
+    ctx.fillRect(0, 0, VIEW_W, 4); ctx.fillRect(0, ARENA_H - 4, VIEW_W, 4); ctx.fillRect(0, 0, 4, ARENA_H); ctx.fillRect(VIEW_W - 4, 0, 4, ARENA_H);
+    ctx.globalAlpha = 1;
+  }
+  if (G.hitFlash > 0) {
+    ctx.globalAlpha = clamp(G.hitFlash / 0.2, 0, 1) * 0.5; ctx.fillStyle = PAL.j3;
+    ctx.fillRect(0, 0, VIEW_W, 3); ctx.fillRect(0, ARENA_H - 3, VIEW_W, 3);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- faixas de onda ---------- */
+function drawBanner() {
+  if (G.scene !== 'play' || G.ending || G.paused) return;
+  if (G.waveState === 'intro') {
+    const n = Math.ceil(Math.max(0, G.waveTimer));
+    const title = 'ONDA ' + (G.wave + 1), sc = 3, w = textWidth(title, sc), x = Math.round((VIEW_W - w) / 2);
+    ctx.fillStyle = 'rgba(13,11,20,0.78)'; ctx.fillRect(0, 94, VIEW_W, 62);
+    ctx.fillStyle = PAL.j2; ctx.fillRect(0, 94, VIEW_W, 2); ctx.fillStyle = PAL.p2; ctx.fillRect(0, 154, VIEW_W, 2);
+    drawText(title, x, 103, PAL.p6, sc, PAL.p1);
+    const sub = G.wave === 0 ? 'DEFENDA O NUCLEO  ' + n : 'PREPARE-SE  ' + n;
+    drawText(sub, Math.round((VIEW_W - textWidth(sub, 1)) / 2), 137, PAL.i4, 1, PAL.p0);
+  } else if (G.waveState === 'cleared') {
+    const bonus = WAVE_BONUS[G.wave];
+    ctx.fillStyle = 'rgba(13,11,20,0.8)'; ctx.fillRect(0, 98, VIEW_W, 52);
+    ctx.fillStyle = PAL.i4; ctx.fillRect(0, 98, VIEW_W, 2); ctx.fillRect(0, 148, VIEW_W, 2);
+    const t = 'ONDA LIMPA!', tw = textWidth(t, 2);
+    drawText(t, Math.round((VIEW_W - tw) / 2), 106, PAL.p6, 2, PAL.p1);
+    const s = '+' + bonus + ' SUCATA'; drawText(s, Math.round((VIEW_W - textWidth(s, 1)) / 2), 130, PAL.i4, 1, PAL.p0);
+  }
+}
+
+/* ---------- frame completo ---------- */
+function render() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = PAL.p0; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  if (G.scene === 'loading') {
+    drawText('CARREGANDO...', Math.round((VIEW_W - textWidth('CARREGANDO...', 2)) / 2), 124, PAL.p5, 2);
+    return;
+  }
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, VIEW_W, ARENA_H); ctx.clip();
+  if (G.shake > 0.1) ctx.translate(Math.round(rand(-1, 1) * G.shake), Math.round(rand(-1, 1) * G.shake));
+  drawArena();
+  drawEntities();
+  drawBushes();
+  /* marcador ciano do jogador quando escondido no mato (para não se perder) */
+  const p = G.player;
+  if (p && p.alive && p.respawnTimer <= 0 && isBushTank(p)) {
+    const blinkOn = p.invuln <= 0 || Math.floor(p.invuln * 10) % 2 === 0;
+    if (blinkOn) drawBrackets(Math.round(p.x) + 4, Math.round(p.y) + 4, 24, 24, PAL.j3, 4, 1);
+  }
+  drawPickups();
+  drawBullets();
+  drawFx();
+  drawParticles();
+  drawBanner();
+  ctx.restore();
+  drawHud();
+}
+
+
+/* ================= 70_ui.js ================= */
+/* =====================================================================
+   INTERFACE: telas em DOM sobre o canvas, teclado, toque, escala inteira
+   ===================================================================== */
+const overlayEl = document.getElementById('overlay');
+const canvasEl = document.getElementById('game');
+const wrapEl = document.getElementById('wrap');
+const ctx = canvasEl.getContext('2d');
+const IS_TOUCH = (typeof navigator !== 'undefined' && ((navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window)) ||
+                 (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+const keyState = { up: false, down: false, left: false, right: false, fire: false };
+const touchState = { up: false, down: false, left: false, right: false, fire: false };
+function syncInput() {
+  INPUT.up = (keyState.up || touchState.up) ? 1 : 0;
+  INPUT.down = (keyState.down || touchState.down) ? 1 : 0;
+  INPUT.left = (keyState.left || touchState.left) ? 1 : 0;
+  INPUT.right = (keyState.right || touchState.right) ? 1 : 0;
+  INPUT.fire = (keyState.fire || touchState.fire) ? 1 : 0;
+}
+function clearInputs() {
+  keyState.up = keyState.down = keyState.left = keyState.right = keyState.fire = false;
+  touchState.up = touchState.down = touchState.left = touchState.right = touchState.fire = false;
+  syncInput();
+}
+
+/* ---------- overlay ---------- */
+function showOverlay(html, mode) { overlayEl.innerHTML = html; overlayEl.classList.remove('hidden'); overlayEl.dataset.mode = mode || ''; }
+function hideOverlay() { overlayEl.innerHTML = ''; overlayEl.classList.add('hidden'); overlayEl.dataset.mode = ''; }
+
+function showTitleOverlay() {
+  const controls = IS_TOUCH
+    ? '<div class="cols"><div><b>Mover</b><span>Direcional na tela</span></div><div><b>Atirar</b><span>Botão FOGO</span></div><div><b>Pausar</b><span>Botão II</span></div><div><b>Objetivo</b><span>Não deixe o Núcleo cair</span></div></div>'
+    : '<div class="cols"><div><b>Mover</b><span>Setas ou WASD</span></div><div><b>Atirar</b><span>Espaço ou J</span></div><div><b>Pausar</b><span>P ou Esc</span></div><div><b>Som</b><span>M para ligar/desligar</span></div></div>';
+  showOverlay('<div class="panel title">' +
+    '<div class="kicker">Protótipo jogável · MVP</div>' +
+    '<h1>BATTLE CITY <span>32-BITS</span></h1>' +
+    '<p class="lead">5 ondas, 3 tipos de tanque inimigo e um Núcleo para defender. Tijolo abre caminho, aço segura o tiro, água bloqueia o tanque e o mato esconde.</p>' +
+    controls +
+    '<button class="btn primary" data-action="start">Começar</button>' +
+    '<p class="tiny">' + (IS_TOUCH ? 'Toque em Começar para jogar.' : 'Enter ou Espaço para começar.') + ' Números do GDD-MVP · arte do kit ARTE-MVP.</p>' +
+    '</div>', 'title');
+}
+
+function showDraftOverlay() {
+  const d = G.draft, waveNum = G.wave + 1;
+  let cards = '';
+  if (d.anyAffordable) {
+    for (let i = 0; i < d.offers.length; i++) {
+      const o = d.offers[i], u = UPGRADE_BY_ID[o.id];
+      const lvlTxt = (u.max > 1 ? ('Nv ' + (o.nextLevel) + ' de ' + u.max) : 'Ativa') + (IS_TOUCH ? '' : '  [' + (i + 1) + ']');
+      cards += '<button class="card" data-action="pick" data-id="' + o.id + '"' + (o.affordable ? '' : ' disabled') + '>' +
+        '<div class="card-top"><span class="card-name">' + u.name + '</span><span class="lvl">' + (o.affordable ? lvlTxt : 'Sucata insuficiente') + '</span></div>' +
+        '<p class="card-desc">' + o.desc + '</p>' +
+        '<div class="card-cost' + (o.affordable ? '' : ' no') + '">◆ ' + o.cost + ' <span class="card-tag">sucata</span></div>' +
+        '</button>';
+    }
+    showOverlay('<div class="panel draft">' +
+      '<div class="kicker good">Onda ' + waveNum + ' limpa</div>' +
+      '<h2>Escolha 1 módulo</h2>' +
+      '<p class="draft-head">Você tem <span class="pill">◆ ' + G.scrap + ' sucata</span>. A compra é obrigatória entre os módulos que dá para pagar; a sucata que sobrar fica guardada para a próxima onda.</p>' +
+      '<div class="cards">' + cards + '</div>' +
+      '<p class="tiny">' + (IS_TOUCH ? 'Toque em um módulo.' : 'Clique em um módulo ou aperte 1, 2 ou 3.') + ' A sucata também cai dos inimigos abatidos: passe por cima para coletar.</p>' +
+      '</div>', 'draft');
+  } else {
+    let lockedCards = '';
+    for (let i = 0; i < d.offers.length; i++) {
+      const o = d.offers[i], u = UPGRADE_BY_ID[o.id];
+      lockedCards += '<button class="card" disabled><div class="card-top"><span class="card-name">' + u.name + '</span><span class="lvl">Nv ' + o.nextLevel + '</span></div>' +
+        '<p class="card-desc">' + o.desc + '</p><div class="card-cost no">◆ ' + o.cost + '</div></button>';
+    }
+    const allMax = d.offers.length === 0;
+    showOverlay('<div class="panel draft">' +
+      '<div class="kicker good">Onda ' + waveNum + ' limpa</div>' +
+      '<h2>' + (allMax ? 'Módulos no máximo' : 'Sucata insuficiente') + '</h2>' +
+      (allMax
+        ? '<p class="draft-head">Você já comprou todos os módulos disponíveis. A sucata guardada (<span class="pill">◆ ' + G.scrap + '</span>) fica para o placar final.</p>'
+        : '<p class="draft-head">O próximo módulo custa <span class="pill">◆ 8</span> e você tem <span class="pill">◆ ' + G.scrap + '</span>. A oferta volta depois da próxima onda; a sucata fica guardada.</p>') +
+      '<div class="cards">' + lockedCards + '</div>' +
+      '<div class="row"><button class="btn primary" data-action="skipdraft">Continuar</button></div>' +
+      '<p class="tiny">' + (IS_TOUCH ? 'Toque em Continuar.' : 'Enter para continuar.') + '</p>' +
+      '</div>', 'draft');
+  }
+}
+
+function describeMods() {
+  const parts = [];
+  for (let i = 0; i < UPGRADES.length; i++) {
+    const u = UPGRADES[i], lv = G.up[u.id];
+    if (lv > 0) parts.push(u.name + (u.max > 1 ? ' Nv ' + lv : ''));
+  }
+  return parts.length ? parts.join(' · ') : 'nenhum módulo comprado';
+}
+function statsHTML() {
+  const totalScrap = START_SCRAP + G.stats.scrapEarned;
+  return '<div class="stats">' +
+    '<div><span>Onda alcançada</span><span>' + Math.min(G.wave + 1, WAVES.length) + ' de ' + WAVES.length + '</span></div>' +
+    '<div><span>Inimigos abatidos</span><span>' + G.stats.kills + ' (' + G.stats.byType.B + 'B · ' + G.stats.byType.D + 'D · ' + G.stats.byType.P + 'P)</span></div>' +
+    '<div><span>Sucata</span><span>◆ ' + totalScrap + ' ganha · ' + G.scrap + ' em mãos</span></div>' +
+    '<div><span>Tempo de run</span><span>' + fmtTime(G.stats.time) + '</span></div>' +
+    '</div>' +
+    '<p class="mods"><b>Módulos:</b> ' + describeMods() + '</p>';
+}
+function showOverOverlay() {
+  const core = G.reason === 'core';
+  const title = core ? 'Núcleo destruído' : 'Sem vidas';
+  const lead = core
+    ? 'A base caiu e a defesa acabou na onda ' + (G.wave + 1) + ' de 5.'
+    : 'O tanque ficou sem vidas na onda ' + (G.wave + 1) + ' de 5. O Núcleo ficou sem defensor.';
+  showOverlay('<div class="panel small">' +
+    '<div class="kicker danger">Fim de jogo</div>' +
+    '<h2>' + title + '</h2>' +
+    '<p class="lead">' + lead + '</p>' +
+    statsHTML() +
+    '<button class="btn primary" data-action="start">Jogar de novo</button>' +
+    '<p class="tiny">' + (IS_TOUCH ? 'Toque em Jogar de novo.' : 'Enter ou R para recomeçar.') + '</p>' +
+    '</div>', 'over');
+}
+function showWinOverlay() {
+  showOverlay('<div class="panel small">' +
+    '<div class="kicker good">Arena limpa · vitória</div>' +
+    '<h2>Núcleo defendido!</h2>' +
+    '<p class="lead">As 5 ondas foram zeradas e o Núcleo terminou com ' + G.core.hp + ' de 8 de vida.</p>' +
+    statsHTML() +
+    '<button class="btn primary" data-action="start">Jogar de novo</button>' +
+    '<p class="tiny">' + (IS_TOUCH ? 'Toque em Jogar de novo.' : 'Enter ou R para recomeçar.') + '</p>' +
+    '</div>', 'win');
+}
+function showPauseOverlay() {
+  showOverlay('<div class="panel small">' +
+    '<div class="kicker">Jogo pausado</div>' +
+    '<h2>Pausa</h2>' +
+    '<p class="lead">Onda ' + (G.wave + 1) + ' de 5 · Núcleo ' + G.core.hp + '/8 · ◆ ' + G.scrap + ' de sucata.</p>' +
+    '<div class="row"><button class="btn primary" data-action="resume">Continuar</button><button class="btn" data-action="restart">Reiniciar run</button></div>' +
+    '<p class="tiny">' + (IS_TOUCH ? 'Toque em Continuar para voltar.' : 'P ou Esc para voltar ao jogo.') + '</p>' +
+    '</div>', 'pause');
+}
+
+/* ---------- fluxo de telas ---------- */
+function startGame() {
+  audioUnlock();
+  clearInputs();
+  hideOverlay();
+  newRun();
+  G.scene = 'play';
+  startWave(0, true);
+  lastTs = 0;
+}
+function jumpToWave(i) {
+  i = clamp(i | 0, 0, WAVES.length - 1);
+  audioUnlock();
+  clearInputs();
+  hideOverlay();
+  newRun();
+  G.scene = 'play'; G.paused = false;
+  if (i > 0) G.scrap += i * 6;          // sucata simbólica para testar módulos em ondas avançadas
+  startWave(i, true);
+  lastTs = 0;
+}
+function pauseGame() {
+  if (G.scene !== 'play' || G.paused || G.ending) return;
+  G.paused = true;
+  showPauseOverlay();
+  sfx('pause');
+}
+function resumeGame() {
+  if (G.scene !== 'play' || !G.paused) return;
+  G.paused = false;
+  hideOverlay();
+  lastTs = 0;
+}
+function togglePause() { if (G.scene === 'play') { if (G.paused) resumeGame(); else pauseGame(); } }
+
+function uiAction(action, id) {
+  if (action === 'start' || action === 'restart') { startGame(); return; }
+  if (action === 'resume') { resumeGame(); return; }
+  if (action === 'skipdraft') { if (G.scene === 'draft' && G.draft && !G.draft.anyAffordable) continueAfterDraft(); return; }
+  if (action === 'pick') {
+    if (G.scene !== 'draft' || !G.draft) return;
+    const offer = G.draft.offers.find(o => o.id === id && o.affordable);
+    if (!offer) return;
+    if (buyUpgrade(id)) continueAfterDraft();
+    return;
+  }
+}
+function pickDraftByIndex(i) {
+  if (G.scene !== 'draft' || !G.draft || !G.draft.anyAffordable) return;
+  const o = G.draft.offers[i];
+  if (o && o.affordable) uiAction('pick', o.id);
+}
+function toggleMute() {
+  Sound.muted = !Sound.muted;
+  if (!Sound.muted) { audioUnlock(); sfx('pickup'); }
+  addFloatText(VIEW_W / 2, 70, Sound.muted ? 'SOM DESLIGADO' : 'SOM LIGADO', PAL.p5, 1.0);
+}
+
+overlayEl.addEventListener('click', (e) => {
+  const btn = e.target.closest ? e.target.closest('[data-action]') : null;
+  if (!btn || btn.disabled) return;
+  if (btn.blur) btn.blur();
+  uiAction(btn.dataset.action, btn.dataset.id || null);
+});
+
+/* ---------- teclado ---------- */
+const KEYMAP = {
+  ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+  Space: 'fire', KeyJ: 'fire', KeyK: 'fire', Enter: 'enter', NumpadEnter: 'enter',
+  KeyP: 'pause', Escape: 'pause', KeyM: 'mute', KeyR: 'restart', Digit1: '1', Numpad1: '1', Digit2: '2', Numpad2: '2', Digit3: '3', Numpad3: '3'
+};
+const GAME_KEYS = { up: 1, down: 1, left: 1, right: 1, fire: 1 };
+window.addEventListener('keydown', (e) => {
+  const act = KEYMAP[e.code] || KEYMAP[e.key];
+  if (!act) return;
+  if (GAME_KEYS[act]) e.preventDefault();
+  if (e.repeat) return;
+  if (act === 'mute') { toggleMute(); return; }
+  if (act === 'pause') { e.preventDefault(); togglePause(); return; }
+  const sc = G.scene;
+  if (sc === 'title') { if (act === 'enter' || act === 'fire') { e.preventDefault(); startGame(); } return; }
+  if (sc === 'draft') {
+    if (act === '1' || act === '2' || act === '3') { e.preventDefault(); pickDraftByIndex(+act - 1); }
+    else if (act === 'enter') { e.preventDefault(); if (G.draft && !G.draft.anyAffordable) continueAfterDraft(); }
+    return;
+  }
+  if (sc === 'over' || sc === 'win') { if (act === 'enter' || act === 'fire' || act === 'restart') { e.preventDefault(); startGame(); } return; }
+  if (sc === 'play') {
+    if (act === 'restart') { if (G.paused) { e.preventDefault(); startGame(); } return; }
+    if (GAME_KEYS[act]) {
+      if (G.paused || G.ending) return;
+      audioUnlock();
+      keyState[act] = true; syncInput();
+    }
+  }
+});
+window.addEventListener('keyup', (e) => {
+  const act = KEYMAP[e.code] || KEYMAP[e.key];
+  if (act && GAME_KEYS[act]) { keyState[act] = false; syncInput(); }
+});
+window.addEventListener('blur', () => { keyState.up = keyState.down = keyState.left = keyState.right = keyState.fire = false; syncInput(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { keyState.up = keyState.down = keyState.left = keyState.right = keyState.fire = false; syncInput(); if (G.scene === 'play' && !G.paused && !G.ending) pauseGame(); } });
+
+/* ---------- controles de toque ---------- */
+(function initTouch() {
+  const btns = document.querySelectorAll('.tbtn');
+  for (let i = 0; i < btns.length; i++) {
+    const btn = btns[i], k = btn.dataset.k;
+    const down = (e) => {
+      e.preventDefault();
+      audioUnlock();
+      if (k === 'pause') { btn.classList.add('on'); setTimeout(() => btn.classList.remove('on'), 130); togglePause(); return; }
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      touchState[k] = true; btn.classList.add('on'); syncInput();
+    };
+    const up = (e) => {
+      if (k === 'pause') return;
+      touchState[k] = false; btn.classList.remove('on'); syncInput();
+    };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('lostpointercapture', up);
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+})();
+
+/* ---------- escala inteira + adaptação a telas pequenas ---------- */
+function resize() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const touchOn = document.body.classList.contains('touch-on');
+  const portrait = vh >= vw;
+  const padX = touchOn ? 16 : 20, padY = touchOn ? 14 : 46;
+  let availW = vw - padX, availH = vh - padY;
+  if (touchOn && portrait) availH -= 156;                     // espaço do direcional + FOGO abaixo do canvas
+  let s = Math.min(availW / VIEW_W, availH / VIEW_H);
+  if (s >= 1) s = Math.floor(s); else s = Math.max(0.35, s);
+  wrapEl.style.width = (VIEW_W * s) + 'px';
+  wrapEl.style.height = (VIEW_H * s) + 'px';
+  wrapEl.style.setProperty('--s', String(s));
+  wrapEl.dataset.scale = String(s);
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+
+/* ---------- inicialização e laço principal ---------- */
+let lastTs = 0, acc = 0;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  if (!lastTs) lastTs = ts;
+  let dt = (ts - lastTs) / 1000; lastTs = ts;
+  if (dt > 0.1) dt = 0.1; if (dt < 0) dt = 0;
+  acc += dt;
+  let n = 0;
+  while (acc >= STEP && n < 6) { update(STEP); acc -= STEP; n++; }
+  if (n >= 6) acc = 0;
+  render();
+}
+function initGame() {
+  if (IS_TOUCH) document.body.classList.add('touch-on');
+  resize();
+  G.scene = 'loading';
+  requestAnimationFrame(frame);
+  loadImages(() => {
+    newRun(); prepareFloor();
+    G.scene = 'title';
+    showTitleOverlay();
+    resize();
+    try {
+      const params = new URLSearchParams(location.search);
+      const onda = parseInt(params.get('onda'), 10);
+      if (onda >= 1 && onda <= WAVES.length) jumpToWave(onda - 1);
+    } catch (e) {}
+  });
+}
+window.addEventListener('load', initGame);
+
+
+/* ================= 80_debug.js ================= */
+/* =====================================================================
+   GANCHOS DE TESTE — window.BC32 (inofensivo para quem joga)
+   Útil para o Game Tester: acelerar ondas, invocar inimigos, medir estado.
+   ===================================================================== */
+window.BC32 = {
+  version: '1.0-mvp',
+  get game() { return G; },
+  get scene() { return G.scene; },
+  get input() { return INPUT; },
+  constants: {
+    VIEW_W: VIEW_W, VIEW_H: VIEW_H, TILE: TILE, COLS: COLS, ROWS: ROWS, WAVES: WAVES, WAVE_BONUS: WAVE_BONUS,
+    WAVE_TARGET: WAVE_TARGET, ENEMY_TYPES: ENEMY_TYPES, UPGRADES: UPGRADES, PLAYER_SPEED: PLAYER_SPEED,
+    PLAYER_FIRE: PLAYER_FIRE, PLAYER_BULLET_SPEED: PLAYER_BULLET_SPEED, ENEMY_BULLET_SPEED: ENEMY_BULLET_SPEED,
+    CORE_HP_MAX: CORE_HP_MAX, BRICK_HP: BRICK_HP, START_SCRAP: START_SCRAP, MAX_ALIVE: MAX_ALIVE,
+    SPAWN_INTERVAL: SPAWN_INTERVAL, WAVE_GAP: WAVE_GAP, RESPAWN_INVULN: RESPAWN_INVULN, DOORS: DOORS, RING: RING, MAP_ROWS: MAP_ROWS
+  },
+  start: startGame,
+  warpWave: jumpToWave,
+  pause: pauseGame,
+  resume: resumeGame,
+  /* avança n passos fixos (1/60 s) sem esperar o navegador */
+  step: function (n) {
+    n = n || 1;
+    for (let i = 0; i < n; i++) update(STEP);
+    render();
+    return this.snapshot();
+  },
+  snapshot: function () {
+    return {
+      scene: G.scene, paused: G.paused, ending: G.ending ? G.ending.pending : null, reason: G.reason,
+      wave: G.wave, waveState: G.waveState, waveTimer: +G.waveTimer.toFixed(2),
+      coreHp: G.core.hp, lives: G.lives, hp: G.player.hp, scrap: G.scrap, kills: G.stats.kills, time: +G.runTime.toFixed(2),
+      player: { x: +G.player.x.toFixed(1), y: +G.player.y.toFixed(1), dir: G.player.dir, alive: G.player.alive, invuln: +G.player.invuln.toFixed(2) },
+      enemies: G.enemies.map(e => ({ type: e.type, x: +e.x.toFixed(1), y: +e.y.toFixed(1), hp: e.hp, dir: e.dir, spawn: +e.spawnTimer.toFixed(2), aggro: +e.aggro.toFixed(2), tele: +e.tele.toFixed(2) })),
+      bullets: G.bullets.length, pickups: G.pickups.length, queue: G.spawnQueue.length,
+      up: Object.assign({}, G.up), timers: Object.assign({}, G.timers),
+      bricks: destroyedBricks.length, draftOffers: G.draft ? G.draft.offers.map(o => ({ id: o.id, cost: o.cost, affordable: o.affordable })) : null,
+      stats: G.stats
+    };
+  },
+  /* recursos de teste */
+  giveScrap: function (n) { G.scrap = Math.max(0, G.scrap + (n | 0)); return G.scrap; },
+  grantUpgrade: function (id, free) { return buyUpgrade(id, free !== false); },
+  spawn: function (type, col, row) {
+    if (!ENEMY_TYPES[type]) return null;
+    const e = createEnemy(type, col * TILE, row * TILE);
+    e.spawnTimer = 0; e.fireCd = 0.4;
+    return e;
+  },
+  killAll: function () {
+    let n = 0;
+    for (let i = 0; i < G.enemies.length; i++) { const e = G.enemies[i]; if (e.alive) { e.spawnTimer = 0; killEnemy(e); n++; } }
+    return n;
+  },
+  clearQueue: function () { G.spawnQueue = []; },
+  damageCore: function (n) { damageCore(n === undefined ? 1 : n); },
+  damagePlayer: function (n) { const p = G.player; p.invuln = 0; damagePlayer(n === undefined ? 1 : n); },
+  destroyBrick: function (col, row, dmg) {
+    const k = idx(col, row);
+    if (terrain[k] !== T_BRICK) return null;
+    damageBrick(col, row, dmg === undefined ? 1 : dmg);
+    return { type: terrain[k], brickHp: brickHp[k] };
+  },
+  setCoreHp: function (n) { G.core.hp = clamp(n | 0, 0, CORE_HP_MAX); },
+  tileAt: function (col, row) { const k = idx(col, row); return { type: terrain[k], brickHp: brickHp[k] }; },
+  circleBrick: function (col, row) { const k = idx(col, row); if (terrain[k] !== T_FLOOR) return false; terrain[k] = T_BRICK; brickHp[k] = BRICK_HP; return true; }
+};
+
+
+</script>
+</body>
+</html>

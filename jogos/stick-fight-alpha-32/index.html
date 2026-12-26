@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0718">
+  <title>Stick Fight // Alpha 32</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="marquee">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">SF</span>
+        <div>
+          <h1>STICK FIGHT <em>ALPHA 32</em></h1>
+          <p>Luta 2D em pixel arcade · 1 ou 2 jogadores</p>
+        </div>
+      </div>
+      <div class="marquee-actions">
+        <button id="btnSound" class="chip" type="button" title="Ligar/desligar o som (M)">SOM: LIGADO</button>
+        <button id="btnFull" class="chip" type="button" title="Tela cheia">TELA CHEIA</button>
+      </div>
+    </header>
+
+    <main class="cabinet">
+      <div class="screen-wrap" id="screenWrap">
+        <canvas id="game" width="384" height="240" role="img" aria-label="Stick Fight Alpha 32: jogo de luta 2D com lutadores de palitinhos coloridos em pixel art."></canvas>
+        <div class="scanlines" aria-hidden="true"></div>
+      </div>
+    </main>
+
+    <section class="legend" aria-label="Controles do jogo">
+      <div class="control-card p1">
+        <h2><span class="dot"></span> JOGADOR 1</h2>
+        <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> mover, pular, agachar</p>
+        <p><kbd>J</kbd> soco leve <kbd>K</kbd> soco forte <kbd>L</kbd> chute <kbd>U</kbd> especial</p>
+      </div>
+      <div class="control-card tips">
+        <h2><span class="dot gold"></span> DICAS</h2>
+        <p>Segure para trás ou <kbd>↓</kbd> para defender. <b>Leve + leve + forte</b> derruba.</p>
+        <p><kbd>Esc</kbd> pausa. Encha a barra dourada para soltar o especial.</p>
+      </div>
+      <div class="control-card p2">
+        <h2><span class="dot cyan"></span> JOGADOR 2</h2>
+        <p><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> mover, pular, agachar</p>
+        <p><kbd>1</kbd> leve <kbd>2</kbd> forte <kbd>3</kbd> chute <kbd>5</kbd> especial</p>
+      </div>
+    </section>
+
+    <section class="touch" id="touchControls" aria-label="Controles de toque para o jogador 1">
+      <div class="dpad">
+        <button type="button" class="tbtn up" data-key="KeyW" aria-label="Pular">▲</button>
+        <button type="button" class="tbtn left" data-key="KeyA" aria-label="Esquerda">◀</button>
+        <button type="button" class="tbtn down" data-key="KeyS" aria-label="Agachar e defender">▼</button>
+        <button type="button" class="tbtn right" data-key="KeyD" aria-label="Direita">▶</button>
+      </div>
+      <div class="tbtns">
+        <button type="button" class="tbtn special" data-key="KeyU" aria-label="Especial">ESPECIAL</button>
+        <button type="button" class="tbtn light" data-key="KeyJ" aria-label="Soco leve">LEVE</button>
+        <button type="button" class="tbtn heavy" data-key="KeyK" aria-label="Soco forte">FORTE</button>
+        <button type="button" class="tbtn kick" data-key="KeyL" aria-label="Chute">CHUTE</button>
+      </div>
+      <button type="button" class="tbtn pause" id="touchPause" aria-label="Pausar ou voltar">II</button>
+    </section>
+
+    <footer class="foot">
+      <span>Jogo local no navegador · sem instalação</span>
+      <span class="foot-keys"><kbd>Enter</kbd> confirma · <kbd>Esc</kbd> volta ou pausa · <kbd>M</kbd> som</span>
+    </footer>
+  </div>
+
+  <noscript>
+    <p style="color:#fff;text-align:center;padding:24px">Ative o JavaScript para jogar o Stick Fight.</p>
+  </noscript>
+  <script src="data.js"></script>
+  <script src="render.js"></script>
+  <script src="sprites.js"></script>
+  <script src="combat.js"></script>
+  <script src="engine.js"></script>
+  <script src="screens.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

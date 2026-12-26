@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cobra</title>
+<style>
+  :root {
+    --fundo: #07110c;
+    --painel: #102018;
+    --linha: #1c3a2a;
+    --cobra: #6dff73;
+    --cabeca: #d9ffb0;
+    --fruta: #ff5a4a;
+    --ouro: #f3e2a4;
+    --texto: #e7f6ea;
+    --apagado: #8eae96;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: radial-gradient(circle at 50% 20%, #143224, var(--fundo) 62%);
+    color: var(--texto);
+    font-family: "Courier New", ui-monospace, monospace;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+  }
+  .jogo {
+    width: min(720px, 100%);
+    padding: 16px 16px 20px;
+  }
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 28px;
+    letter-spacing: 0.18em;
+    color: var(--ouro);
+  }
+  h1 span {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--apagado);
+    font-weight: normal;
+  }
+  .placar {
+    text-align: right;
+    line-height: 1.35;
+  }
+  .placar b { color: var(--ouro); font-size: 20px; }
+  .placar small { color: var(--apagado); letter-spacing: 0.08em; }
+  .tabuleiro {
+    position: relative;
+    background: var(--painel);
+    border: 3px solid #2f6a45;
+    border-radius: 12px;
+    box-shadow: 0 0 0 6px #0b1a12, 0 18px 40px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #0c1b13;
+  }
+  .velo {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    padding: 20px;
+    background: rgba(6, 16, 11, 0.82);
+  }
+  .velo[hidden] { display: none; }
+  .velo h2 {
+    margin: 0;
+    color: var(--ouro);
+    letter-spacing: 0.12em;
+    font-size: 22px;
+  }
+  .velo p { margin: 0 0 8px; color: var(--texto); max-width: 280px; }
+  .acoes, .setas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 12px;
+  }
+  button {
+    font: inherit;
+    color: #08210f;
+    background: var(--cobra);
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    cursor: pointer;
+  }
+  button.secundario { background: #d7e7c8; }
+  button:active { transform: translateY(1px); }
+  .setas { display: none; }
+  .setas button { width: 64px; height: 48px; font-size: 18px; }
+  .dica {
+    margin: 10px 0 0;
+    text-align: center;
+    color: var(--apagado);
+    font-size: 13px;
+  }
+  @media (max-width: 700px) {
+    .setas { display: flex; flex-direction: column; align-items: center; }
+    .linha { display: flex; gap: 8px; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<main class="jogo">
+  <header>
+    <h1>COBRA<span>cresce, come, não se morda</span></h1>
+    <div class="placar">
+      <small>PONTOS</small><br>
+      <b id="pontos">0</b><br>
+      <small>RECORDE <span id="recorde">0</span></small>
+    </div>
+  </header>
+  <div class="tabuleiro">
+    <canvas id="tela" width="630" height="630"></canvas>
+    <div class="velo" id="velo">
+      <h2 id="titulo-velo">COBRA</h2>
+      <p id="texto-velo">Coma as frutas vermelhas. Desvie da borda e do seu próprio rabo.</p>
+      <button id="btn-jogar" type="button">Jogar</button>
+    </div>
+  </div>
+  <div class="acoes">
+    <button id="btn-pausa" class="secundario" type="button">Pausar</button>
+    <button id="btn-som" class="secundario" type="button">Som: não</button>
+  </div>
+  <div class="setas" aria-label="Controles">
+    <div class="linha"><button type="button" data-dir="up">↑</button></div>
+    <div class="linha">
+      <button type="button" data-dir="left">←</button>
+      <button type="button" data-dir="down">↓</button>
+      <button type="button" data-dir="right">→</button>
+    </div>
+  </div>
+  <p class="dica">Setas ou W A S D. No celular, deslize o dedo no tabuleiro.</p>
+</main>
+<script src="cobra.js"></script>
+<script>
+(function () {
+  var COLS = 21;
+  var ROWS = 21;
+  var canvas = document.getElementById("tela");
+  var ctx = canvas.getContext("2d");
+  var velo = document.getElementById("velo");
+  var tituloVelo = document.getElementById("titulo-velo");
+  var textoVelo = document.getElementById("texto-velo");
+  var btnJogar = document.getElementById("btn-jogar");
+  var pontosEl = document.getElementById("pontos");
+  var recordeEl = document.getElementById("recorde");
+  var btnPausa = document.getElementById("btn-pausa");
+  var btnSom = document.getElementById("btn-som");
+  var chave = "cobra-recorde";
+  var recorde = 0;
+  try { recorde = Number(localStorage.getItem(chave) || 0) || 0; } catch (e) {}
+  recordeEl.textContent = String(recorde);
+
+  var state = Cobra.create({ cols: COLS, rows: ROWS });
+  var mostrarPecas = false;
+  var rodando = false;
+  var pausado = false;
+  var timer = null;
+  var somLigado = false;
+  var audioCtx = null;
+
+  function velocidade() {
+    var extra = Math.floor(state.score / 50);
+    return Math.max(70, 170 - extra * 14);
+  }
+
+  function beep(freq, dur) {
+    if (!somLigado) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.frequency.value = freq;
+      o.type = "square";
+      g.gain.value = 0.04;
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function desenha() {
+    var w = canvas.width;
+    var h = canvas.height;
+    var cw = w / COLS;
+    var ch = h / ROWS;
+    ctx.fillStyle = "#0c1b13";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#173326";
+    ctx.lineWidth = 1;
+    for (var i = 1; i < COLS; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * cw, 0);
+      ctx.lineTo(i * cw, h);
+      ctx.stroke();
+    }
+    for (var j = 1; j < ROWS; j++) {
+      ctx.beginPath();
+      ctx.moveTo(0, j * ch);
+      ctx.lineTo(w, j * ch);
+      ctx.stroke();
+    }
+    if (!mostrarPecas) return;
+    if (state.food) {
+      var fx = state.food.x * cw + cw / 2;
+      var fy = state.food.y * ch + ch / 2;
+      ctx.fillStyle = "#ff5a4a";
+      ctx.beginPath();
+      ctx.arc(fx, fy, Math.min(cw, ch) * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#7dff6a";
+      ctx.fillRect(fx - 1, fy - ch * 0.42, 3, ch * 0.16);
+    }
+    for (var s = state.snake.length - 1; s >= 0; s--) {
+      var p = state.snake[s];
+      var pad = s === 0 ? 2 : 3;
+      ctx.fillStyle = s === 0 ? "#d9ffb0" : "#6dff73";
+      ctx.beginPath();
+      ctx.roundRect(p.x * cw + pad, p.y * ch + pad, cw - pad * 2, ch - pad * 2, 5);
+      ctx.fill();
+      if (s === 0) {
+        ctx.fillStyle = "#102018";
+        var olho = Math.min(cw, ch) * 0.08;
+        var cx = p.x * cw + cw / 2;
+        var cy = p.y * ch + ch / 2;
+        var ox = state.dir === "left" ? -cw * 0.16 : state.dir === "right" ? cw * 0.16 : cw * 0.12;
+        var oy = state.dir === "up" ? -ch * 0.16 : state.dir === "down" ? ch * 0.16 : -ch * 0.08;
+        if (state.dir === "left" || state.dir === "right") {
+          ctx.beginPath(); ctx.arc(cx + ox, cy - ch * 0.12, olho, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + ox, cy + ch * 0.12, olho, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.beginPath(); ctx.arc(cx - cw * 0.12, cy + oy, olho, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + cw * 0.12, cy + oy, olho, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+  }
+
+  function atualizaPlacar() {
+    pontosEl.textContent = String(state.score);
+    recordeEl.textContent = String(recorde);
+  }
+
+  function guardarRecorde() {
+    if (state.score > recorde) {
+      recorde = state.score;
+      try { localStorage.setItem(chave, String(recorde)); } catch (e) {}
+    }
+  }
+
+  function mostrarVelo(titulo, texto, botao) {
+    tituloVelo.textContent = titulo;
+    textoVelo.textContent = texto;
+    btnJogar.textContent = botao;
+    velo.hidden = false;
+  }
+
+  function esconderVelo() { velo.hidden = true; }
+
+  function pararTimer() {
+    if (timer) clearTimeout(timer);
+    timer = null;
+  }
+
+  function fim() {
+    rodando = false;
+    pausado = false;
+    btnPausa.textContent = "Pausar";
+    pararTimer();
+    guardarRecorde();
+    atualizaPlacar();
+    desenha();
+    if (state.won) {
+      mostrarVelo("TABULEIRO CHEIO", "Você comeu tudo. " + state.score + " pontos.", "Jogar de novo");
+      beep(880, 0.12);
+    } else if (state.reason === "parede") {
+      mostrarVelo("FIM", "Você bateu na parede. " + state.score + " pontos.", "Jogar de novo");
+      beep(140, 0.18);
+    } else {
+      mostrarVelo("FIM", "Você mordeu o próprio rabo. " + state.score + " pontos.", "Jogar de novo");
+      beep(140, 0.18);
+    }
+  }
+
+  function tick() {
+    if (!rodando || pausado) return;
+    var pontosAntes = state.score;
+    Cobra.step(state);
+    if (state.score > pontosAntes) beep(520, 0.06);
+    desenha();
+    atualizaPlacar();
+    if (!state.alive || state.won) {
+      fim();
+      return;
+    }
+    timer = setTimeout(tick, velocidade());
+  }
+
+  function comecar() {
+    pararTimer();
+    state = Cobra.create({ cols: COLS, rows: ROWS });
+    mostrarPecas = true;
+    rodando = true;
+    pausado = false;
+    btnPausa.textContent = "Pausar";
+    esconderVelo();
+    atualizaPlacar();
+    desenha();
+    timer = setTimeout(tick, velocidade());
+  }
+
+  function pausar() {
+    if (!rodando) return;
+    pausado = !pausado;
+    btnPausa.textContent = pausado ? "Continuar" : "Pausar";
+    if (pausado) {
+      pararTimer();
+      mostrarVelo("PAUSA", "A cobra espera. O recorde também.", "Continuar");
+    } else {
+      esconderVelo();
+      timer = setTimeout(tick, velocidade());
+    }
+  }
+
+  var TECLAS = {
+    ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+    w: "up", W: "up", s: "down", S: "down", a: "left", A: "left", d: "right", D: "right"
+  };
+
+  document.addEventListener("keydown", function (ev) {
+    var dir = TECLAS[ev.key];
+    if (dir) {
+      ev.preventDefault();
+      if (!rodando) { comecar(); Cobra.turn(state, dir); return; }
+      Cobra.turn(state, dir);
+      return;
+    }
+    if (ev.key === "Enter" || ev.key === " " || ev.key === "p" || ev.key === "P") {
+      ev.preventDefault();
+      if (!rodando) { comecar(); return; }
+      if (velo.hidden || pausado) pausar();
+    }
+  });
+
+  btnJogar.addEventListener("click", function () {
+    if (pausado && rodando) {
+      pausar();
+      return;
+    }
+    comecar();
+  });
+  btnPausa.addEventListener("click", pausar);
+  btnSom.addEventListener("click", function () {
+    somLigado = !somLigado;
+    btnSom.textContent = somLigado ? "Som: sim" : "Som: não";
+  });
+
+  document.querySelectorAll("[data-dir]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (rodando) Cobra.turn(state, b.getAttribute("data-dir"));
+    });
+  });
+
+  var toque = null;
+  canvas.addEventListener("touchstart", function (ev) {
+    var t = ev.changedTouches[0];
+    toque = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  canvas.addEventListener("touchend", function (ev) {
+    if (!toque || !rodando) return;
+    var t = ev.changedTouches[0];
+    var dx = t.clientX - toque.x;
+    var dy = t.clientY - toque.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+    Cobra.turn(state, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+  }, { passive: true });
+
+  function posar(cmds) {
+    pararTimer();
+    state = Cobra.create({ cols: COLS, rows: ROWS, rng: function () { return 0.42; } });
+    mostrarPecas = true;
+    rodando = true;
+    pausado = false;
+    esconderVelo();
+    for (var i = 0; i < cmds.length; i++) {
+      var c = cmds[i];
+      if (c === ".") Cobra.step(state);
+      else Cobra.turn(state, c);
+    }
+    atualizaPlacar();
+    desenha();
+    if (!state.alive || state.won) fim();
+  }
+
+  window.cobraDebug = {
+    state: function () { return state; },
+    comecar: comecar,
+    posar: posar,
+    desenha: desenha
+  };
+
+  desenha();
+  atualizaPlacar();
+})();
+</script>
+</body>
+</html>
