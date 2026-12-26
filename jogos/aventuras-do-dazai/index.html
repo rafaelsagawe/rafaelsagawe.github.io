@@ -2,45 +2,236 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Aventuras do Dazai — Fase 1</title>
 <style>
-  :root { --ink:#20301f; --muted:#5c6b57; }
-  * { box-sizing: border-box; }
+  :root { --ink:#20301f; --muted:#5c6b57; --cream:#fffaf0; --green:#3f8a4b; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; padding:0; background:transparent; }
   body { font-family: ui-monospace, 'Courier New', monospace; color:var(--ink); }
-  .game { width:100%; max-width:960px; margin:0 auto; }
-  .screen { position:relative; width:100%; aspect-ratio:16/9; border:4px solid #20301f; overflow:hidden; background:#bfe9f7; touch-action:none; }
-  .screen::after { content:""; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(20,35,20,.07) 0 1px, transparent 1px 3px); }
-  canvas { display:block; width:100%; height:100%; image-rendering:pixelated; image-rendering:crisp-edges; }
+  button { font-family:inherit; }
+  [hidden] { display:none !important; }
+  .game { width:100%; max-width:960px; margin:0 auto; -webkit-user-select:none; user-select:none; }
+  .stage { position:relative; }
+  .screen { position:relative; width:100%; aspect-ratio:16/9; border:4px solid #101c12; border-radius:8px; overflow:hidden; background:#2a4d3a; touch-action:none; box-shadow:0 10px 30px rgba(0,0,0,.45); }
+  .screen::after { content:""; position:absolute; inset:0; pointer-events:none; border-radius:8px; background:radial-gradient(120% 90% at 50% 35%, rgba(255,255,255,0) 55%, rgba(8,20,12,.38) 100%); z-index:1; }
+  canvas { display:block; width:100%; height:100%; outline:none; }
   .bar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:6px; padding:6px 10px; font-size:12.5px; font-weight:bold; color:#20301f; background:#f7ead0; border:3px solid #20301f; }
   .keys { display:flex; gap:12px; flex-wrap:wrap; }
   kbd { font-family: ui-monospace, 'Courier New', monospace; font-size:11px; font-weight:bold; background:#fff8ee; border:2px solid #20301f; padding:1px 5px; }
+  .bar-actions { display:flex; align-items:center; gap:6px; flex:none; }
   .sound { border:2px solid #20301f; background:#59a862; color:#fff; padding:3px 10px; font-size:12px; font-weight:bold; font-family:inherit; cursor:pointer; }
-  .touch { position:absolute; inset:auto 0 0 0; display:none; justify-content:space-between; padding:10px 12px; pointer-events:none; }
-  .touch .pad { display:flex; gap:10px; }
-  .touch button { pointer-events:auto; width:58px; height:52px; border-radius:0; border:3px solid rgba(255,248,238,.85); background:rgba(32,48,31,.55); color:#fff; font-size:20px; font-family:inherit; }
-  .touch .jump { width:70px; }
-  @media (hover:none) and (pointer:coarse) {
-    .touch { display:flex; }
-    .keys { display:none; }
+  .sound.alt { background:#3a6f91; }
+
+  /* ---------- telas de abertura, vitória e pausa (HTML responsivo) ---------- */
+  .overlay { position:absolute; inset:0; z-index:4; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(18,38,26,.56); overflow:auto; touch-action:pan-y; }
+  .overlay.show { display:flex; }
+  .card { position:relative; width:min(640px, 94%); max-height:100%; overflow:hidden; background:rgba(255,252,240,.98); border:2px solid rgba(70,110,70,.28); border-radius:24px; padding:42px 28px 22px; text-align:center; box-shadow:0 18px 44px rgba(0,0,0,.48); }
+  .card::before { content:""; position:absolute; left:0; right:0; top:0; height:30px; background:linear-gradient(#59a862,#35754a); }
+  .card::after { content:""; position:absolute; left:0; right:0; top:0; height:30px; pointer-events:none; opacity:.5; background:repeating-linear-gradient(115deg, transparent 0 34px, rgba(255,255,255,.12) 34px 44px); }
+  .ribbon { position:absolute; z-index:1; left:0; right:0; top:8px; color:#fff; font-size:11px; font-weight:700; letter-spacing:.13em; text-shadow:0 1px 2px rgba(0,0,0,.28); }
+  .title-row { display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:8px; }
+  .badge { width:68px; height:68px; flex:none; filter:drop-shadow(0 3px 3px rgba(60,40,20,.25)); }
+  .card h1, .card h2 { margin:0; color:#20301f; line-height:1.06; letter-spacing:-.02em; }
+  .card h1 { font-size:clamp(28px, 4.2vw, 42px); }
+  .card h2 { font-size:clamp(24px, 3.6vw, 36px); margin-bottom:8px; }
+  .lead { margin:0 0 6px; color:#4a5a45; font-size:14px; line-height:1.5; }
+  .lead-extra { margin:0 0 8px; color:#4a5a45; font-size:14px; line-height:1.5; }
+  .hint { margin:8px 0 2px; color:#7a8872; font-size:12.5px; line-height:1.55; }
+  .small { margin:10px 0 0; color:#7a8872; font-size:11.5px; }
+  .win-stats { margin:2px 0 8px; color:#3f5a3b; font-size:14px; }
+  .win-stats b { color:#20301f; }
+  .win-sub { margin:0 0 12px; color:#3a4a35; font-size:13px; line-height:1.55; }
+  .primary { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:210px; height:56px; margin-top:8px; padding:0 32px; border:0; border-radius:999px; background:linear-gradient(#63b46c,#3f8a4b); color:#fff; font-size:19px; font-weight:800; letter-spacing:.05em; cursor:pointer; box-shadow:0 5px 0 #2c6337, 0 12px 20px rgba(30,90,45,.32); touch-action:manipulation; }
+  .primary:active { transform:translateY(3px); box-shadow:0 2px 0 #2c6337, 0 6px 12px rgba(30,90,45,.28); }
+  .primary:focus-visible, .ghost:focus-visible, .touch button:focus-visible, .sound:focus-visible, .rotate-card button:focus-visible { outline:3px solid #ffd27a; outline-offset:2px; }
+  .ghost { display:inline-flex; align-items:center; justify-content:center; height:42px; margin-top:8px; padding:0 22px; border:2px solid #7a8872; border-radius:999px; background:transparent; color:#40513b; font-size:13px; font-weight:700; cursor:pointer; touch-action:manipulation; }
+  .ghost:hover { background:rgba(90,120,80,.10); }
+  .pause-card { width:min(460px, 94%); padding-top:34px; }
+  .pause-card .ribbon { display:none; }
+
+  /* ---------- controles de toque ---------- */
+  .touch { display:none; }
+  .touch .pad { display:flex; align-items:flex-end; gap:8px; pointer-events:none; }
+  .touch button { pointer-events:auto; touch-action:none; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0; border:2px solid rgba(255,248,238,.88); border-radius:16px; background:rgba(22,38,26,.62); color:#fff; font-weight:800; line-height:1; box-shadow:0 4px 0 rgba(8,18,12,.55), inset 0 2px 0 rgba(255,255,255,.14); transition:transform .06s ease, background .06s ease; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
+  .touch button.active { transform:translateY(2px) scale(.96); background:rgba(86,160,96,.9); box-shadow:0 1px 0 rgba(8,18,12,.55), inset 0 2px 0 rgba(255,255,255,.12); }
+  .touch .move-btn { width:clamp(56px, 9.2vw, 76px); height:clamp(58px, 9.2vw, 76px); font-size:clamp(20px, 3.4vw, 28px); }
+  .touch .action-pad { gap:6px; }
+  .touch .jump { width:clamp(70px, 11.6vw, 92px); height:clamp(62px, 10vw, 82px); font-size:clamp(15px, 2.4vw, 20px); background:rgba(63,138,75,.88); }
+  .touch .jump .ico { font-size:1.55em; line-height:.85; margin-bottom:2px; }
+  .touch .act { width:clamp(48px, 7.6vw, 62px); height:clamp(50px, 7.6vw, 62px); border-radius:14px; background:rgba(32,48,31,.6); font-size:clamp(11px, 1.8vw, 14px); letter-spacing:.02em; }
+  .touch .lbl { margin-top:3px; font-size:9px; font-weight:700; letter-spacing:.02em; opacity:.88; text-transform:uppercase; }
+  .touch .tools { display:flex; align-items:center; gap:6px; padding-bottom:2px; pointer-events:none; }
+  .touch .tools button { width:40px; height:40px; border-radius:50%; font-size:16px; background:rgba(22,38,26,.66); }
+  .touch .tools button.muted { opacity:.55; }
+  .fs-icon { position:relative; display:block; width:15px; height:15px; }
+  .fs-icon::before, .fs-icon::after { content:""; position:absolute; width:7px; height:7px; border:2px solid currentColor; }
+  .fs-icon::before { left:0; top:0; border-right:0; border-bottom:0; }
+  .fs-icon::after { right:0; bottom:0; border-left:0; border-top:0; }
+  .fs-icon.on { transform:rotate(180deg); }
+
+  /* ---------- aviso para virar o celular ---------- */
+  .rotate-gate { position:fixed; inset:0; z-index:40; display:none; align-items:center; justify-content:center; padding:24px; background:radial-gradient(100% 80% at 50% 20%, #214a35, #0b1a12 70%); color:#20301f; }
+  .rotate-gate.show { display:flex; }
+  .rotate-card { width:min(330px, 90vw); padding:26px 22px 22px; text-align:center; background:#fffaf0; border:2px solid rgba(70,110,70,.3); border-radius:24px; box-shadow:0 18px 40px rgba(0,0,0,.4); }
+  .rotate-phone { width:42px; height:72px; margin:0 auto 18px; border:3px solid #2b5e3e; border-radius:9px; position:relative; animation:tilt 2.2s ease-in-out infinite; }
+  .rotate-phone::before { content:""; position:absolute; left:50%; bottom:5px; width:14px; height:3px; border-radius:2px; background:#2b5e3e; transform:translateX(-50%); }
+  @keyframes tilt { 0%, 18% { transform:rotate(0); } 58%, 100% { transform:rotate(-90deg); } }
+  @media (prefers-reduced-motion: reduce) { .rotate-phone { animation:none; transform:rotate(-90deg); } }
+  .rotate-card strong { display:block; font-size:20px; margin-bottom:8px; }
+  .rotate-card p { margin:0 0 14px; color:#52614d; font-size:13px; line-height:1.5; }
+  .rotate-card button { height:40px; padding:0 20px; border:2px solid #6f8a72; border-radius:999px; background:transparent; color:#40513b; font-size:12.5px; font-weight:700; cursor:pointer; }
+
+  /* ---------- celular / tablet: jogo em tela cheia, botões grandes ---------- */
+  html.touch-ui, html.touch-ui body { height:100%; overflow:hidden; overscroll-behavior:none; background:#0b1a12; }
+  html.touch-ui .game { position:fixed; inset:0; width:100%; height:100vh; height:100dvh; max-width:none; margin:0; display:flex; flex-direction:column; overflow:hidden; touch-action:none; background:radial-gradient(90% 70% at 50% 45%, #1b3a2a, #0b1a12 78%); }
+  html.touch-ui .bar { display:none; }
+  html.touch-ui .stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; }
+  html.touch-ui .screen { flex:none; width:min(100vw, calc(100vh * 16 / 9)); width:min(100vw, calc(100dvh * 16 / 9)); border:0; border-radius:0; box-shadow:none; }
+  html.touch-ui .screen::after { border-radius:0; }
+  html.touch-ui .touch { position:absolute; left:0; right:0; bottom:0; z-index:6; display:flex; align-items:flex-end; justify-content:space-between; gap:6px; padding:8px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); pointer-events:none; }
+
+  /* Retrato: o jogo fica centralizado e os botões viram uma bancada embaixo */
+  @media (orientation:portrait) {
+    html.touch-ui .touch { flex-wrap:wrap; justify-content:space-between; row-gap:10px; padding-top:12px; padding-bottom:calc(18px + env(safe-area-inset-bottom)); background:linear-gradient(transparent, rgba(7,17,11,.86) 34%); }
+    html.touch-ui .touch .tools { order:-1; flex:0 0 100%; justify-content:center; padding-bottom:2px; }
+    html.touch-ui .touch .move-btn { width:clamp(60px, 17vw, 76px); height:clamp(62px, 17vw, 78px); font-size:26px; }
+    html.touch-ui .touch .jump { width:clamp(76px, 22vw, 96px); height:clamp(68px, 19vw, 86px); font-size:19px; }
+    html.touch-ui .touch .act { width:clamp(54px, 15.5vw, 66px); height:clamp(56px, 15.5vw, 66px); font-size:14px; }
+    html.touch-ui .touch .tools button { width:42px; height:42px; }
   }
+
+  /* ---------- telas compactas (celular deitado e janelas baixas) ---------- */
+  @media (max-height:480px) {
+    .overlay { padding:8px; }
+    .card { width:min(540px, 94%); border-radius:16px; padding:31px 20px 11px; }
+    .card::before, .card::after { height:22px; }
+    .ribbon { top:5px; font-size:9px; }
+    .title-row { gap:9px; margin-bottom:4px; }
+    .badge { width:46px; height:46px; }
+    .card h1 { font-size:clamp(22px, 6.2vh, 34px); }
+    .card h2 { font-size:clamp(21px, 5.6vh, 30px); margin-bottom:4px; }
+    .lead { font-size:11.5px; line-height:1.35; margin-bottom:3px; }
+    .lead-extra, .hint, .small { display:none; }
+    .primary { min-width:180px; height:44px; margin-top:6px; padding:0 26px; font-size:16px; }
+    .win-stats { font-size:12px; margin:0 0 3px; }
+    .win-sub { font-size:11px; line-height:1.4; margin-bottom:4px; }
+    .ghost { height:36px; margin-top:4px; font-size:12px; }
+    .pause-card { padding-top:22px; }
+    .pause-card .lead { margin-bottom:0; }
+  }
+
+  /* Retrato assumido (quando a pessoa escolhe jogar em pé): cartão cabe na tela estreita */
+  @media (orientation:portrait) and (max-width:600px) {
+    .overlay { padding:4px; }
+    .card { width:97%; padding:24px 12px 8px; border-radius:12px; }
+    .card::before, .card::after { height:16px; }
+    .ribbon { top:3px; font-size:7.5px; letter-spacing:.08em; }
+    .title-row { margin-bottom:2px; }
+    .badge { display:none; }
+    .card h1 { font-size:18px; }
+    .card h2 { font-size:16px; margin-bottom:2px; }
+    .lead, .lead-extra, .hint, .small, .win-sub, .pause-card .lead { display:none; }
+    .win-stats { font-size:10px; margin:0 0 2px; }
+    .primary { min-width:140px; height:36px; margin-top:2px; padding:0 18px; font-size:13px; box-shadow:0 3px 0 #2c6337; }
+    .ghost { height:30px; margin-top:0; font-size:11px; }
+    .pause-card { padding-top:12px; }
+  }
+
+  /* ---------- tela cheia no computador ---------- */
+  .game:fullscreen { max-width:none; width:100vw; height:100vh; margin:0; display:flex; flex-direction:column; background:#0b1a12; }
+  .game:fullscreen .stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; }
+  .game:fullscreen .screen { flex:none; width:min(100vw, calc((100vh - 48px) * 16 / 9)); border-radius:0; border-left:0; border-right:0; }
+  .game:fullscreen .screen::after { border-radius:0; }
+  .game:fullscreen .bar { flex:none; margin-top:0; }
+  html.touch-ui .game:fullscreen .screen { width:min(100vw, calc(100vh * 16 / 9)); width:min(100vw, calc(100dvh * 16 / 9)); }
+  html.touch-ui .game:fullscreen .bar { display:none; }
 </style>
 </head>
 <body>
-<div class="game">
-  <div class="screen" id="screen">
-    <canvas id="c" width="480" height="270" aria-label="Dazai, um cachorro de bandana vermelha, corre pela floresta para reacender o dia"></canvas>
-    <div class="touch" id="touch">
-      <div class="pad">
-        <button data-key="left" aria-label="Esquerda">◀</button>
-        <button data-key="right" aria-label="Direita">▶</button>
+<div class="game" id="game">
+  <div class="stage" id="stage">
+    <div class="screen" id="screen">
+      <canvas id="c" width="1280" height="720" tabindex="0" aria-label="Dazai, um cachorro de bandana vermelha, corre pela floresta para reacender o dia"></canvas>
+
+      <div class="overlay show" id="ovStart" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+        <div class="card">
+          <div class="ribbon">FASE 1 · TRILHA DA FLORESTA</div>
+          <div class="title-row">
+            <svg class="badge" viewBox="-44 -44 88 88" aria-hidden="true">
+              <circle cx="0" cy="0" r="42" fill="#f3e4c4"/>
+              <circle cx="0" cy="0" r="38" fill="none" stroke="rgba(120,90,40,.4)" stroke-width="2.5"/>
+              <ellipse cx="-18" cy="-4" rx="6" ry="15" fill="#65401f" transform="rotate(16 -18 -4)"/>
+              <ellipse cx="18" cy="-4" rx="6" ry="15" fill="#65401f" transform="rotate(-16 18 -4)"/>
+              <ellipse cx="-18" cy="-6" rx="4.2" ry="12.5" fill="#8a5a33" transform="rotate(16 -12 -6)"/>
+              <ellipse cx="18" cy="-6" rx="4.2" ry="12.5" fill="#8a5a33" transform="rotate(-16 12 -6)"/>
+              <circle cx="-7" cy="-21" r="4.2" fill="#a9784b"/><circle cx="0" cy="-24" r="5" fill="#a9784b"/><circle cx="7" cy="-21" r="4.2" fill="#a9784b"/>
+              <circle cx="0" cy="-23" r="2.6" fill="#fff8ee"/>
+              <circle cx="0" cy="-4" r="19" fill="#8a5a33" stroke="#2b1610" stroke-width="1.8"/>
+              <ellipse cx="0" cy="7" rx="9.5" ry="6.8" fill="#fff8ee"/>
+              <ellipse cx="0" cy="4.4" rx="3.6" ry="2.8" fill="#241209"/>
+              <circle cx="1.2" cy="3.5" r="1" fill="#fff" opacity=".6"/>
+              <path d="M0 7.2 Q-2.5 10.5 -5 9.6 M0 7.2 Q2.5 10.5 5 9.6" fill="none" stroke="rgba(58,36,23,.7)" stroke-width="1.4" stroke-linecap="round"/>
+              <circle cx="-7.5" cy="-7" r="2.9" fill="#1d1007"/><circle cx="7.5" cy="-7" r="2.9" fill="#1d1007"/>
+              <circle cx="-6.6" cy="-8.1" r="1" fill="#fff"/><circle cx="8.4" cy="-8.1" r="1" fill="#fff"/>
+              <ellipse cx="-7.5" cy="-11.5" rx="3.4" ry="1.4" fill="#efe0c8" transform="rotate(-9 -7.5 -11.5)"/>
+              <ellipse cx="7.5" cy="-11.5" rx="3.4" ry="1.4" fill="#efe0c8" transform="rotate(9 7.5 -11.5)"/>
+              <path d="M-15 14 L14 12 L15 20 L-14 22 Z" fill="#cf4032" stroke="#6d150f" stroke-width="1.2"/>
+              <path d="M-14 14.5 L13 12.6 L13.4 15.4 L-14 17.3 Z" fill="#e2604f"/>
+              <g fill="rgba(255,246,238,.85)"><circle cx="-10" cy="17.6" r="1.1"/><circle cx="-5" cy="16.9" r="1.1"/><circle cx="0" cy="16.4" r="1.1"/><circle cx="5" cy="15.6" r="1.1"/><circle cx="10" cy="14.8" r="1.1"/><circle cx="-7" cy="20.2" r="1.1"/><circle cx="-1" cy="19.6" r="1.1"/><circle cx="4" cy="19" r="1.1"/><circle cx="9" cy="18.2" r="1.1"/></g>
+            </svg>
+            <h1 id="startTitle">Aventuras do Dazai</h1>
+          </div>
+          <p class="lead">O Vento Sem Nome apagou a lareira e espalhou a manhã em 19 bolotas.</p>
+          <p class="lead lead-extra">Ajude o Dazai a recolher cada pedaço de manhã até a cabana.</p>
+          <p class="hint" id="startControls">setas mover · espaço pular · F latir · E farejar</p>
+          <p class="small">Cuidado com buracos e espinhos. O Silêncio espera no fim, sem brigar.</p>
+          <button class="primary" id="btnPlay" type="button">▶ JOGAR</button>
+          <p class="small" id="startHint">ou aperte espaço</p>
+        </div>
       </div>
-      <div class="pad">
-        <button class="jump" data-key="jump" aria-label="Pular">⤒</button>
+
+      <div class="overlay" id="ovWin" role="dialog" aria-modal="true" aria-labelledby="winTitle" aria-hidden="true">
+        <div class="card win-card">
+          <div class="ribbon">CAPÍTULO 1 CONCLUÍDO</div>
+          <h2 id="winTitle">Você reacendeu o dia!</h2>
+          <p class="win-stats">Tempo <b id="winTime">00:00</b> · Bolotas <b id="winCoins">19/19</b></p>
+          <p class="win-sub">A lareira acendeu e o sol subiu atrasado.<br>Dazai é o novo guardião do bosque.<br>O Silêncio virou a neblina da manhã.</p>
+          <button class="primary" id="btnAgain" type="button">JOGAR DE NOVO</button>
+        </div>
+      </div>
+
+      <div class="overlay" id="ovPause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" aria-hidden="true">
+        <div class="card pause-card">
+          <h2 id="pauseTitle">Pausado</h2>
+          <p class="lead">O Dazai tirou um cochilo rápido. O jogo espera por você.</p>
+          <button class="primary" id="btnResume" type="button">CONTINUAR</button><br>
+          <button class="ghost" id="btnRestart" type="button">Reiniciar fase</button>
+        </div>
       </div>
     </div>
+
+    <div class="touch" id="touch" aria-label="Controles de toque">
+        <div class="pad move-pad">
+          <button class="move-btn" data-key="left" aria-label="Andar para a esquerda">◀</button>
+          <button class="move-btn" data-key="right" aria-label="Andar para a direita">▶</button>
+        </div>
+        <div class="tools">
+          <button id="pauseTouch" type="button" aria-label="Pausar jogo">Ⅱ</button>
+          <button id="muteTouch" type="button" aria-label="Som: ligado" aria-pressed="true">♪</button>
+          <button id="fullTouch" type="button" aria-label="Tela cheia"><span class="fs-icon" aria-hidden="true"></span></button>
+        </div>
+        <div class="pad action-pad">
+          <button class="act" data-key="sniff" type="button" aria-label="Farejar bolota próxima">FAR</button>
+          <button class="act" data-key="bark" type="button" aria-label="Latir">AU!</button>
+          <button class="jump" data-key="jump" type="button" aria-label="Pular"><span class="ico">⤒</span><span class="lbl">Pular</span></button>
+        </div>
+    </div>
   </div>
+
   <div class="bar">
     <div class="keys">
       <span><kbd>&lt;</kbd><kbd>&gt;</kbd> mover</span>
@@ -48,8 +239,21 @@
       <span><kbd>R</kbd> reiniciar</span>
       <span><kbd>F</kbd> latir</span>
       <span><kbd>E</kbd> farejar</span>
+      <span><kbd>P</kbd> pausar</span>
     </div>
-    <button class="sound" id="mute" type="button">som: ligado</button>
+    <div class="bar-actions">
+      <button class="sound alt" id="fullBtn" type="button">tela cheia</button>
+      <button class="sound" id="mute" type="button">som: ligado</button>
+    </div>
+  </div>
+
+  <div class="rotate-gate" id="rotateGate" aria-hidden="true">
+    <div class="rotate-card">
+      <div class="rotate-phone" aria-hidden="true"></div>
+      <strong>Vire o celular para jogar</strong>
+      <p>O Dazai corre melhor na horizontal, com a tela inteira e os botões nos cantos.</p>
+      <button id="btnPortrait" type="button">Jogar em pé mesmo assim</button>
+    </div>
   </div>
 </div>
 <script>
@@ -58,10 +262,13 @@
   const canvas = document.getElementById("c");
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = false;   // 16 bits: sem suavizar, pixel chapado
+  const root = document.documentElement;
+  const IS_TOUCH = (window.matchMedia && matchMedia("(pointer: coarse)").matches) || navigator.maxTouchPoints > 0 || "ontouchstart" in window;
+  if (IS_TOUCH) root.classList.add("touch-ui");
   // ---------- configuração (ajuste só aqui; o resto do jogo lê daqui) ----------
   const CFG = {
-    scale: 0.5,       // desenha em 480x270 e amplia em blocos de 2x2
-    viewW: 960, viewH: 540,
+    scale: 1,         // 32 bits: 1280x720 nativo, sem pixel chapado
+    viewW: 1280, viewH: 720,
     worldW: 12800,    // fase dobrada
     groundY: 470,     // topo do chão
     gravity: 2300, moveSpeed: 320, jumpSpeed: 790,
@@ -195,6 +402,47 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
   const rnd = (n, a, b) => a + hash(n) * (b - a);
+
+  // ---------- qualidade adaptativa (resolucao interna do canvas) ----------
+  // O jogo continua pensando em 1280x720; so a quantidade de pixels desenhados muda.
+  const QUALITY_LEVELS = [1, 0.8, 0.7, 0.6, 0.5];
+  let qualityIdx = 0, quality = 1, autoQuality = true;
+  let perfSum = 0, perfN = 0, perfCool = 0, perfGood = 0;
+
+  function pickInitialQuality() {
+    const mem = navigator.deviceMemory || 8;
+    const cores = navigator.hardwareConcurrency || 8;
+    if (IS_TOUCH) return mem <= 2 ? 3 : mem <= 4 ? 2 : 1;
+    return (mem <= 2 || cores <= 2) ? 1 : 0;
+  }
+  function applyQuality(idx, manual) {
+    idx = Math.max(0, Math.min(QUALITY_LEVELS.length - 1, idx | 0));
+    qualityIdx = idx;
+    quality = QUALITY_LEVELS[idx];
+    const w = Math.round(VW * quality), h = Math.round(VH * quality);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    ctx.imageSmoothingEnabled = false;
+    if (manual) autoQuality = false;
+  }
+  // Mede o ritmo real dos quadros e baixa a resolucao se o aparelho apertar.
+  // Se sobrar folga por uns segundos, tenta subir de volta, com espera para nao oscilar.
+  function monitorPerf(rawDt) {
+    if (!autoQuality || document.hidden || rawDt <= 0 || rawDt > 0.25) return;
+    perfSum += rawDt; perfN++;
+    perfCool = Math.max(0, perfCool - rawDt);
+    if (perfSum < 2.5) return;
+    const avg = perfSum / perfN;
+    perfSum = 0; perfN = 0;
+    if (perfCool > 0) return;
+    if (avg > 1 / 48 && qualityIdx < QUALITY_LEVELS.length - 1) {
+      applyQuality(qualityIdx + 1); perfCool = 5; perfGood = 0;
+    } else if (avg < 1 / 56 && qualityIdx > 0) {
+      perfGood += 2.5;
+      if (perfGood >= 10) { applyQuality(qualityIdx - 1); perfGood = 0; perfCool = 8; }
+    } else {
+      perfGood = 0;
+    }
+  }
   // elipse preenchida — substitui o beginPath/ellipse/fill repetido no desenho
   function ell(x, y, rx, ry, fill, rot = 0, a0 = 0, a1 = Math.PI * 2) {
     ctx.fillStyle = fill;
@@ -208,7 +456,7 @@
   }
 
   function roundRect(x, y, w, h, r) {
-    r = Math.min(r, 2);   // visual 16 bits: quina quase reta
+    r = Math.min(r, 24);   // visual 32 bits: quina suave
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -219,60 +467,108 @@
   }
 
   // ---------- entrada ----------
+  function clearKeys() {
+    keys.left = keys.right = keys.jump = false;
+    document.querySelectorAll("#touch button.active").forEach(b => b.classList.remove("active"));
+  }
   function jump() {
+    if (state === "paused") return;
     if (state === "start" || state === "win") { start(); return; }
     keys.jump = true; player.buffer = 0.13; audio();
+  }
+  function bark() {
+    if (state !== "play" || barkT > 0) return;
+    barkT = 1; audio();
+    blip(220, .07, "square", .06); setTimeout(() => blip(180, .09, "square", .05), 90);
+    if (!silence.met && Math.abs(player.x - silence.x) < 220) pushToast("Dazai latiu. O Silêncio abriu um olho.", 3);
+  }
+  function sniff() {
+    if (state !== "play") return;
+    sniffT = 4;
+    let best = null, bd = 1e9;
+    for (const c of coins) { if (c.got) continue; const d = Math.abs(c.x - player.x) + Math.abs(c.y - player.y); if (d < bd) { bd = d; best = c; } }
+    sniffCoin = best;
+    if (best) pushToast("Dazai farejou: uma bolota por perto.", 2);
+  }
+  function winGame() {
+    if (state !== "play") return;
+    state = "win";
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, .18, "triangle", .05), i * 110));
+    syncOverlays();
+  }
+  function pauseGame() {
+    if (state !== "play") return;
+    state = "paused"; clearKeys(); syncOverlays();
+  }
+  function resumeGame() {
+    if (state !== "paused") return;
+    state = "play"; last = performance.now(); syncOverlays(); audio();
   }
   const JUMP_CODES = ["Space", "ArrowUp", "KeyW"];
   addEventListener("keydown", e => {
     if (["ArrowLeft", "ArrowRight", ...JUMP_CODES].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
+    if (e.code === "Escape" || e.code === "KeyP") {
+      if (state === "play") pauseGame(); else if (state === "paused") resumeGame();
+      return;
+    }
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
     if (JUMP_CODES.includes(e.code)) jump();
     if (e.code === "KeyR") start();
-    if (e.code === "KeyF" && state === "play" && barkT <= 0) {
-      barkT = 1; audio();
-      blip(220, .07, "square", .06); setTimeout(() => blip(180, .09, "square", .05), 90);
-      if (!silence.met && Math.abs(player.x - silence.x) < 220) pushToast("Dazai latiu. O Silêncio abriu um olho.", 3);
-    }
-    if (e.code === "KeyE" && state === "play") {
-      sniffT = 4;
-      let best = null, bd = 1e9;
-      for (const c of coins) { if (c.got) continue; const d = Math.abs(c.x - player.x) + Math.abs(c.y - player.y); if (d < bd) { bd = d; best = c; } }
-      sniffCoin = best;
-      if (best) pushToast("Dazai farejou: uma bolota por perto.", 2);
-    }
+    if (e.code === "KeyF") bark();
+    if (e.code === "KeyE") sniff();
   });
   addEventListener("keyup", e => {
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
     if (JUMP_CODES.includes(e.code)) keys.jump = false;
   });
-  addEventListener("blur", () => { keys.left = keys.right = keys.jump = false; });
+  addEventListener("blur", clearKeys);
+  addEventListener("pagehide", clearKeys);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { if (state === "play") pauseGame(); else clearKeys(); }
+  });
   canvas.addEventListener("pointerdown", e => {
-    if (state !== "play") { start(); return; }
+    if (state !== "play") { if (state === "start" || state === "win") start(); return; }
     const r = canvas.getBoundingClientRect();
     if ((e.clientX - r.left) / r.width > 0.55) jump();
   });
-  document.querySelectorAll("#touch button").forEach(b => {
+
+  // Botoes de toque: cada dedo fica preso ao seu proprio botao (multitouch de verdade).
+  // pointercancel/blur soltam tudo para o Dazai nao sair andando sozinho.
+  document.querySelectorAll("#touch button[data-key]").forEach(b => {
     const k = b.dataset.key;
-    const on = e => { e.preventDefault(); if (k === "jump") jump(); else { keys[k] = true; if (state !== "play") start(); } };
-    const off = e => { e.preventDefault(); if (k !== "jump") keys[k] = false; else keys.jump = false; };
-    b.addEventListener("pointerdown", on);
-    b.addEventListener("pointerup", off);
-    b.addEventListener("pointerleave", off);
-    b.addEventListener("pointercancel", off);
-  });
-  const muteBtn = document.getElementById("mute");
-  muteBtn.addEventListener("click", () => {
-    soundOn = !soundOn;
-    muteBtn.textContent = "som: " + (soundOn ? "ligado" : "desligado");
-    if (soundOn) blip(660, .08, "triangle", .04);
+    let pid = null;
+    const down = e => {
+      e.preventDefault(); e.stopPropagation();
+      if (pid !== null) return;
+      pid = e.pointerId;
+      try { b.setPointerCapture(pid); } catch (err) {}
+      b.classList.add("active");
+      if (k === "jump") { jump(); return; }
+      if (state !== "play") return;
+      if (k === "bark") bark();
+      else if (k === "sniff") sniff();
+      else keys[k] = true;
+    };
+    const up = e => {
+      if (pid === null || (e.pointerId !== undefined && e.pointerId !== pid)) return;
+      pid = null;
+      b.classList.remove("active");
+      if (k === "jump") keys.jump = false;
+      else if (k === "left" || k === "right") keys[k] = false;
+    };
+    b.addEventListener("pointerdown", down);
+    b.addEventListener("pointerup", up);
+    b.addEventListener("pointercancel", up);
+    b.addEventListener("lostpointercapture", up);
+    b.addEventListener("contextmenu", e => e.preventDefault());
   });
 
   function start() {
     state = "play"; time = 0; got = 0; flash = 0; shake = 0; safeT = 0;
+    clearKeys();
     respawn = { x: START_X, y: GY - PLAYER_H };
     player.x = START_X; player.y = GY - PLAYER_H; player.vx = 0; player.vy = 0; player.face = 1;
     coins.forEach(c => c.got = false);
@@ -280,9 +576,114 @@
     silence.met = false; silence.breathe = 0;
     toastQueue.length = 0; toast.text = ""; toast.t = 0;
     camera = 0;
-    canvas.focus();  // <-- garante que o canvas captura teclas
+    syncOverlays();
+    canvas.focus({ preventScroll: true });  // <-- garante que o canvas captura teclas
     audio(); blip(520, .09, "triangle", .05);
   }
+
+  // ---------- interface: telas HTML, pausa, tela cheia e aviso de rotacao ----------
+  function byId(id) { return document.getElementById(id); }
+  let portraitDismissed = false;
+
+  function syncOverlays() {
+    const startOn = state === "start", winOn = state === "win", pauseOn = state === "paused";
+    for (const [id, on] of [["ovStart", startOn], ["ovWin", winOn], ["ovPause", pauseOn]]) {
+      const el = byId(id);
+      if (!el) continue;
+      el.classList.toggle("show", on);
+      el.setAttribute("aria-hidden", String(!on));
+    }
+    if (winOn) {
+      byId("winTime").textContent = fmtTime(time);
+      byId("winCoins").textContent = got + "/" + totalCoins;
+    }
+  }
+
+  function lockLandscape() {
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        const p = screen.orientation.lock("landscape");
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch (e) {}
+  }
+  function toggleFullscreen() {
+    const el = byId("game");
+    const current = document.fullscreenElement || document.webkitFullscreenElement;
+    if (current) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) { try { const p = exit.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+      return;
+    }
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) return;
+    try {
+      const p = req.call(el, { navigationUI: "hide" });
+      if (p && p.then) p.then(() => { if (IS_TOUCH) lockLandscape(); }).catch(() => {});
+      else if (IS_TOUCH) lockLandscape();
+    } catch (e) {}
+  }
+  function updateFullscreenUI() {
+    const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const fb = byId("fullBtn"), ft = byId("fullTouch");
+    if (fb) fb.textContent = on ? "sair da tela cheia" : "tela cheia";
+    if (ft) { ft.classList.toggle("on", on); ft.setAttribute("aria-label", on ? "Sair da tela cheia" : "Tela cheia"); }
+    updateRotateGate();
+  }
+  function updateRotateGate() {
+    const gate = byId("rotateGate");
+    if (!gate) return;
+    const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const show = IS_TOUCH && innerHeight > innerWidth && !portraitDismissed && !fs;
+    gate.classList.toggle("show", show);
+    gate.setAttribute("aria-hidden", String(!show));
+    if (show && state === "play") pauseGame();
+  }
+  function setSound(on) {
+    soundOn = on;
+    const mb = byId("mute"), mt = byId("muteTouch");
+    if (mb) mb.textContent = "som: " + (on ? "ligado" : "desligado");
+    if (mt) {
+      mt.classList.toggle("muted", !on);
+      mt.setAttribute("aria-pressed", String(on));
+      mt.setAttribute("aria-label", "Som: " + (on ? "ligado" : "desligado"));
+      mt.textContent = on ? "♪" : "×";
+    }
+  }
+  function bindUI() {
+    const canFullscreen = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+    const toggleSound = () => { setSound(!soundOn); if (soundOn) blip(660, .08, "triangle", .04); };
+    byId("mute").addEventListener("click", toggleSound);
+    byId("muteTouch").addEventListener("click", toggleSound);
+    byId("btnPlay").addEventListener("click", start);
+    byId("btnAgain").addEventListener("click", start);
+    byId("btnResume").addEventListener("click", resumeGame);
+    byId("btnRestart").addEventListener("click", start);
+    byId("pauseTouch").addEventListener("click", () => { if (state === "play") pauseGame(); });
+    if (!canFullscreen) {
+      byId("fullBtn").hidden = true;
+      byId("fullTouch").hidden = true;
+    } else {
+      byId("fullBtn").addEventListener("click", toggleFullscreen);
+      byId("fullTouch").addEventListener("click", toggleFullscreen);
+    }
+    byId("btnPortrait").addEventListener("click", () => { portraitDismissed = true; updateRotateGate(); });
+    addEventListener("resize", updateRotateGate);
+    addEventListener("orientationchange", () => {
+      if (innerWidth > innerHeight) portraitDismissed = false;
+      setTimeout(updateRotateGate, 120);
+    });
+    document.addEventListener("fullscreenchange", updateFullscreenUI);
+    document.addEventListener("webkitfullscreenchange", updateFullscreenUI);
+    byId("startControls").textContent = IS_TOUCH
+      ? "Na tela: ◀ ▶ andar · PULAR · AU! latir · FAR farejar"
+      : "setas mover · espaço pular · F latir · E farejar";
+    byId("startHint").textContent = IS_TOUCH ? "toque em JOGAR para começar" : "ou aperte espaço";
+    setSound(soundOn);
+    updateRotateGate();
+    updateFullscreenUI();
+  }
+
 
   // Ponto de renascimento livre de espinhos: se cair dentro de um,
   // anda para a direita até achar chão limpo. Evita o vaivém de morrer e viver.
@@ -312,6 +713,7 @@
 
   // ---------- física ----------
   function update(dt) {
+    if (state === "paused") return;
     updateToast(dt);
     if (state !== "play") { updateCoins(dt); return; }
     time += dt;
@@ -364,16 +766,22 @@
       }
     }
 
-    if (player.x + player.w > goal.x + 20 && player.x < goal.x + goal.w && player.y + player.h > goal.y - goal.h) {
+    const inGoal = player.x + player.w > goal.x + 20 && player.x < goal.x + goal.w + 120 && player.y + player.h > goal.y - goal.h;
+    if (inGoal && state === "play") {
       if (got === totalCoins) {
-        state = "win";
-        [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f, .18, "triangle", .05), i * 110));
+        winGame();
       } else if (goalWarn <= 0) {
         goalWarn = 2.5;
         const falta = totalCoins - got;
         pushToast(falta === 1 ? "Falta 1 bolota para acender o dia." : "Faltam " + falta + " bolotas para acender o dia.", 4);
         blip(160, .12, "sawtooth", .05);
       }
+    }
+    // versão 32 bits: 19/19 coletadas + perto da cabana (chão, zona generosa) → vitória
+    if (state === "play" && got === totalCoins &&
+        (inGoal ||
+         (Math.abs(player.x + player.w / 2 - (goal.x + 45)) < 260 && player.y + player.h > goal.y - 30))) {
+      winGame();
     }
 
     barkT = Math.max(0, barkT - dt); sniffT = Math.max(0, sniffT - dt); if (sniffT <= 0) sniffCoin = null;
@@ -421,73 +829,68 @@
   }
 
   // ---------- desenho ----------
-  // ---------- arte em pixels (16 bits) ----------
-  const P = 3;                              // tamanho do "pixel" da arte
-  const snap = v => Math.round(v / P) * P;
+  // ---------- arte suave (32 bits) ----------
+  const P = 2;                              // passo base dos elementos
+  const snap = v => Math.round(v);
 
   function pRect(x, y, w, h, col) {
     ctx.fillStyle = col;
-    ctx.fillRect(snap(x), snap(y), Math.max(P, snap(w)), Math.max(P, snap(h)));
+    ctx.fillRect(snap(x), snap(y), Math.max(P, Math.round(w)), Math.max(P, Math.round(h)));
   }
 
   function pCircle(cx, cy, r, col) {
     ctx.fillStyle = col;
-    for (let dy = -r; dy < r; dy += P) {
-      const half = Math.sqrt(Math.max(0, r * r - dy * dy));
-      const w = Math.max(P, Math.round((half * 2) / P) * P);
-      ctx.fillRect(snap(cx - half), snap(cy + dy), w, P);
-    }
+    ctx.beginPath(); ctx.arc(cx, cy, Math.max(P, r), 0, Math.PI * 2); ctx.fill();
   }
 
   let skyCanvas = null;
 
   function buildSky() {
-    const w = VW / P, h = VH / P;
     const cv = document.createElement("canvas");
-    cv.width = w; cv.height = h;
+    cv.width = VW; cv.height = VH;
     const g = cv.getContext("2d");
-
-    // faixas chapadas de céu + dithering entre elas (visual 16 bits)
-    const bands = [
-      [0.00, "#3f7fd0"], [0.16, "#4b92da"], [0.32, "#5fa8e2"],
-      [0.46, "#7cc2ea"], [0.58, "#9ed8f0"], [0.70, "#c2ebf0"],
-      [0.80, "#dcf3e6"], [0.89, "#eaf7dc"],
-    ];
-    for (let i = 0; i < bands.length; i++) {
-      const y0 = Math.floor(bands[i][0] * h);
-      const y1 = i + 1 < bands.length ? Math.floor(bands[i + 1][0] * h) : h;
-      g.fillStyle = bands[i][1];
-      g.fillRect(0, y0, w, y1 - y0);
-    }
-    for (let i = 1; i < bands.length; i++) {
-      const y0 = Math.floor(bands[i][0] * h);
-      g.fillStyle = bands[i][1];
-      for (let y = y0 - 4; y < y0; y++) {
-        for (let x = 0; x < w; x++) if ((x + y) % 2 === 0) g.fillRect(x, y, 1, 1);
-      }
-    }
-
-    // sol em blocos, com halo
-    const cx = 263, cy = 30, r = 11;
-    g.fillStyle = "#fff3ae";
-    for (let dy = -r - 4; dy <= r + 4; dy += 1) {
-      const half = Math.sqrt(Math.max(0, (r + 4) * (r + 4) - dy * dy));
-      g.fillRect(Math.round(cx - half), cy + dy, Math.round(half * 2), 1);
-    }
-    g.fillStyle = "#fffbe3";
-    for (let dy = -r; dy <= r; dy += 1) {
-      const half = Math.sqrt(Math.max(0, r * r - dy * dy));
-      g.fillRect(Math.round(cx - half), cy + dy, Math.round(half * 2), 1);
-    }
     skyCanvas = cv;
+
+    // céu em gradiente contínuo (visual 32 bits)
+    const gr = g.createLinearGradient(0, 0, 0, VH);
+    gr.addColorStop(0.00, "#5aa8e8");
+    gr.addColorStop(0.30, "#7cc2ea");
+    gr.addColorStop(0.55, "#a8ddf2");
+    gr.addColorStop(0.75, "#d2eef4");
+    gr.addColorStop(0.90, "#e6f4d8");
+    gr.addColorStop(1.00, "#edf8dd");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, VW, VH);
+
+    // neblina de altitude em faixas suaves
+    for (let i = 0; i < 5; i++) {
+      const y = VH * (0.42 + i * 0.12);
+      const mist = g.createLinearGradient(0, y - 34, 0, y + 34);
+      mist.addColorStop(0, "rgba(235,248,250,0)");
+      mist.addColorStop(0.5, "rgba(235,248,250,.35)");
+      mist.addColorStop(1, "rgba(235,248,250,0)");
+      g.fillStyle = mist;
+      g.fillRect(0, y - 34, VW, 68);
+    }
+
+    // sol com halo radial
+    const cx = 263, cy = 46;
+    let halo = g.createRadialGradient(cx, cy, 8, cx, cy, 95);
+    halo.addColorStop(0, "rgba(255,246,190,.95)");
+    halo.addColorStop(0.35, "rgba(255,240,160,.35)");
+    halo.addColorStop(1, "rgba(255,240,160,0)");
+    g.fillStyle = halo;
+    g.beginPath(); g.arc(cx, cy, 95, 0, Math.PI * 2); g.fill();
+    let core = g.createRadialGradient(cx - 6, cy - 6, 2, cx, cy, 26);
+    core.addColorStop(0, "#fffbe3");
+    core.addColorStop(1, "#ffe88f");
+    g.fillStyle = core;
+    g.beginPath(); g.arc(cx, cy, 26, 0, Math.PI * 2); g.fill();
   }
 
   function sky() {
     if (!skyCanvas) buildSky();
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
     ctx.drawImage(skyCanvas, 0, 0, VW, VH);
-    ctx.restore();
   }
 
   function clouds() {
@@ -495,39 +898,56 @@
     const span = VW + 420;
     const off = camera * 0.035 + t * 8;
     for (let i = 0; i < 6; i++) {
-      const w = snap(rnd(i + 10, 96, 186));
+      const w = rnd(i + 10, 96, 186);
       let x = ((rnd(i, 0, span) - off * rnd(i + 3, .5, 1.2)) % span + span) % span - 210;
-      const y = snap(rnd(i + 7, 30, 190));
+      const y = rnd(i + 7, 30, 190);
       const shade = i % 2 ? "#d3ecf6" : "#c6e5f2";
-      pRect(x + w * .18, y + 21, w * .62, P * 3, shade);
-      pRect(x + w * .06, y + 12, w * .9, P * 4, "#e8f7fd");
-      pCircle(x + w * .30, y + 13, w * .19, "#f4fbff");
-      pCircle(x + w * .55, y + 9, w * .24, "#ffffff");
-      pCircle(x + w * .78, y + 15, w * .17, "#f4fbff");
-      pRect(x + w * .30, y + 22, w * .42, P * 2, shade);
+      ctx.fillStyle = shade;
+      ctx.beginPath(); ctx.ellipse(x + w * .48, y + 26, w * .55, 10, 0, 0, Math.PI * 2); ctx.fill();
+      pCircle(x + w * .30, y + 16, w * .19, "#f4fbff");
+      pCircle(x + w * .55, y + 11, w * .24, "#ffffff");
+      pCircle(x + w * .78, y + 17, w * .17, "#f4fbff");
     }
   }
 
   function hillBand(par, base, amp, fill, rim, freq1, freq2, phase) {
     const off = camera * par;
-    for (let x = 0; x <= VW; x += P) {
+    // serra suave em camadas com leve gradiente vertical
+    const grad = ctx.createLinearGradient(0, base - amp, 0, VH);
+    grad.addColorStop(0, rim);
+    grad.addColorStop(1, fill);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0, VH);
+    for (let x = 0; x <= VW; x += 4) {
       const wx = x + off;
       const y = base - (Math.sin(wx * freq1 + phase) * 0.62 + Math.sin(wx * freq2 + 1.7) * 0.38) * amp;
-      const top = snap(y);
-      ctx.fillStyle = fill;
-      ctx.fillRect(x, top, P, VH - top);
-      ctx.fillStyle = rim;
-      ctx.fillRect(x, top, P, P * 2);
+      ctx.lineTo(x, y);
     }
+    ctx.lineTo(VW, VH);
+    ctx.closePath();
+    ctx.fill();
+    // crista com luz suave
+    ctx.strokeStyle = rim;
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    for (let x = 0; x <= VW; x += 4) {
+      const wx = x + off;
+      const y = base - (Math.sin(wx * freq1 + phase) * 0.62 + Math.sin(wx * freq2 + 1.7) * 0.38) * amp;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 
   function hills() {
     // serras ao fundo — mais largas com o mundo dobrado
-    hillBand(0.04, 322, 112, "#7fb6c4", "#93c9d4", 0.0025, 0.0009, 0.4);
-    hillBand(0.08, 352, 90, "#6fa6a8", "#84bcb4", 0.0038, 0.0014, 2.1);
+    hillBand(0.04, 330, 120, "#6fa5b8", "#a8d5e2", 0.0025, 0.0009, 0.4);
+    hillBand(0.08, 358, 96, "#5f9d94", "#8cc2b2", 0.0038, 0.0014, 2.1);
     // colinas verdes mais próximas
-    hillBand(0.14, 388, 65, "#6aa87a", "#7cbb8a", 0.0045, 0.0018, 1.1);
-    hillBand(0.20, 412, 48, "#5a9868", "#6cab78", 0.0058, 0.0022, 3.4);
+    hillBand(0.14, 392, 70, "#5f9a6c", "#84c08a", 0.0045, 0.0018, 1.1);
+    hillBand(0.20, 416, 52, "#4f8a5c", "#74b374", 0.0058, 0.0022, 3.4);
   }
 
   function treeLayer(par, space, hMin, hMax, trunk, leaf, leafDark, alpha, seed, baseline) {
@@ -540,23 +960,35 @@
       const sx = snap(wx - off);
       if (sx < -220 || sx > VW + 220) continue;
       const n = wx * 0.01 + seed;
-      const h = snap(rnd(n, hMin, hMax));
-      const w = snap(h * 0.52);
-      const base = snap(baseline + rnd(n + 1, -6, 10));
+      const h = rnd(n, hMin, hMax);
+      const w = h * 0.52;
+      const base = baseline + rnd(n + 1, -6, 10);
 
-      // tronco e galhos em blocos (o tronco entra na copa, sem vão)
-      pRect(sx - w * 0.06, base - h * 0.80, w * 0.12, h * 0.80, trunk);
-      pRect(sx - w * 0.18, base - h * 0.55, w * 0.12, P * 2, trunk);
-      pRect(sx + w * 0.06, base - h * 0.62, w * 0.12, P * 2, trunk);
+      // tronco com leve degradê (32 bits)
+      const tg = ctx.createLinearGradient(sx - w * 0.06, 0, sx + w * 0.06, 0);
+      tg.addColorStop(0, trunk);
+      tg.addColorStop(0.5, trunk);
+      tg.addColorStop(1, "rgba(0,0,0,.35)");
+      ctx.fillStyle = trunk;
+      ctx.fillRect(sx - w * 0.05, base - h * 0.82, w * 0.10, h * 0.82);
+      ctx.fillRect(sx - w * 0.20, base - h * 0.55, w * 0.14, 5);
+      ctx.fillRect(sx + w * 0.06, base - h * 0.62, w * 0.14, 5);
 
-      // copa em blocos de folhagem
-      const cy = base - h + w * 0.60;
-      pCircle(sx - w * 0.22, cy + w * 0.02, w * 0.30, leafDark);
-      pCircle(sx + w * 0.22, cy, w * 0.30, leafDark);
-      pCircle(sx, cy - w * 0.06, w * 0.38, leaf);
-      pCircle(sx - w * 0.06, cy - w * 0.22, w * 0.26, leafDark);
-      pCircle(sx - w * 0.16, cy + w * 0.28, w * 0.12, leafDark);
-      pCircle(sx + w * 0.16, cy + w * 0.27, w * 0.12, leafDark);
+      // copa com volume: sombra inferior + corpo + luz superior
+      const cy = base - h + w * 0.62;
+      ctx.fillStyle = leafDark;
+      ctx.beginPath(); ctx.ellipse(sx, cy + w * 0.10, w * 0.52, w * 0.40, 0, 0, Math.PI * 2); ctx.fill();
+      const lg = ctx.createRadialGradient(sx - w * 0.14, cy - w * 0.18, w * 0.08, sx, cy, w * 0.46);
+      lg.addColorStop(0, leaf);
+      lg.addColorStop(1, leafDark);
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.ellipse(sx, cy, w * 0.46, w * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = leaf;
+      ctx.beginPath(); ctx.ellipse(sx + w * 0.22, cy + w * 0.02, w * 0.26, w * 0.20, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(sx - w * 0.24, cy + w * 0.08, w * 0.24, w * 0.19, 0, 0, Math.PI * 2); ctx.fill();
+      // brilho de sol na copa
+      ctx.fillStyle = "rgba(255,250,210,.18)";
+      ctx.beginPath(); ctx.ellipse(sx - w * 0.12, cy - w * 0.16, w * 0.20, w * 0.14, 0, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
@@ -566,23 +998,28 @@
       const a = groundSegs[i][1], b = groundSegs[i + 1][0];
       const x = snap(a - camera), w = Math.max(P, snap(b - a));
       if (x > VW || x + w < 0) continue;
-      // fundo escuro em blocos
-      ctx.fillStyle = "#20301f";
-      ctx.fillRect(x, GY - P, w, VH - GY + P);
-      // degraus de terra nas bordas
+      // fundo escuro com degradê de profundidade (32 bits)
+      const dg = ctx.createLinearGradient(0, GY - 4, 0, VH);
+      dg.addColorStop(0, "#2c3a28");
+      dg.addColorStop(0.4, "#20301f");
+      dg.addColorStop(1, "#131c12");
+      ctx.fillStyle = dg;
+      ctx.fillRect(x, GY - 4, w, VH - GY + 4);
+      // bordas arredondadas de terra
       ctx.fillStyle = "#4a2f1c";
-      ctx.fillRect(x, GY - P, P * 2, P * 4);
-      ctx.fillRect(x + w - P * 2, GY - P, P * 2, P * 4);
-      ctx.fillStyle = "#33200f";
-      ctx.fillRect(x, GY + P * 3, P, VH - GY);
-      ctx.fillRect(x + w - P, GY + P * 3, P, VH - GY);
-      // raízes penduradas em blocos
-      ctx.fillStyle = "#5a3a1e";
+      ctx.beginPath(); ctx.ellipse(x + 5, GY, 9, 5, 0, Math.PI, 0); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x + w - 5, GY, 9, 5, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,.30)";
+      ctx.fillRect(x, GY + 2, w, 3);
+      // raízes penduradas com leve curvatura
+      ctx.strokeStyle = "#5a3a1e"; ctx.lineWidth = 3; ctx.lineCap = "round";
       for (let k = 0; k < 3; k++) {
-        const rx = snap(x + (k % 2 ? w - P * 3 : P * 2) + (k - 1) * P * 2);
-        const rh = snap(rnd(a + k * 7, 12, 34));
-        ctx.fillRect(rx, GY, P, rh);
-        ctx.fillRect(rx + P, GY + rh - P, P, P);
+        const rx = x + (k % 2 ? w - 10 : 8) + (k - 1) * 6;
+        const rh = rnd(a + k * 7, 14, 36);
+        ctx.beginPath();
+        ctx.moveTo(rx, GY + 2);
+        ctx.quadraticCurveTo(rx + 4, GY + rh * 0.6, rx + 2, GY + rh);
+        ctx.stroke();
       }
     }
   }
@@ -594,22 +1031,24 @@
       if (x0 > VW || x1 < 0) continue;
       const w = x1 - x0;
 
-      // grama em faixas chapadas
-      pRect(x0, GY - 12, w, P, "#8bd35c");
-      pRect(x0, GY - 9, w, P, "#6cbc48");
-      pRect(x0, GY - 6, w, P * 2, "#4e9a39");
-      // terra em faixas
-      pRect(x0, GY, w, P * 3, "#8a6242");
-      pRect(x0, GY + P * 3, w, P * 3, "#7a5236");
-      pRect(x0, GY + P * 6, w, P * 4, "#684429");
-      pRect(x0, GY + P * 10, w, VH - GY - P * 10, "#57371f");
-
-      // pontilhado nas divisas (dithering de 16 bits)
-      ctx.fillStyle = "#7a5236";
-      for (let x = x0; x < x1; x += P * 2) ctx.fillRect(x, GY + P * 2, P, P);
-      ctx.fillStyle = "#684429";
-      for (let x = x0 + P; x < x1; x += P * 2) ctx.fillRect(x, GY + P * 5, P, P);
-
+      // grama com degradê (32 bits)
+      const gg = ctx.createLinearGradient(0, GY - 14, 0, GY + 6);
+      gg.addColorStop(0, "#97dd68");
+      gg.addColorStop(0.55, "#5aa844");
+      gg.addColorStop(1, "#4e9a39");
+      ctx.fillStyle = gg;
+      ctx.fillRect(x0, GY - 14, w, 20);
+      // terra em faixas suaves
+      const dg2 = ctx.createLinearGradient(0, GY, 0, VH);
+      dg2.addColorStop(0, "#8a6242");
+      dg2.addColorStop(0.35, "#7a5236");
+      dg2.addColorStop(0.7, "#684429");
+      dg2.addColorStop(1, "#4e3320");
+      ctx.fillStyle = dg2;
+      ctx.fillRect(x0, GY + 6, w, VH - GY - 6);
+      // linha de transição grama/terra
+      ctx.fillStyle = "rgba(40,60,30,.25)";
+      ctx.fillRect(x0, GY + 5, w, 2);
       // texturas que correm junto com o chão (sensação de velocidade)
       const startN = Math.floor(a / 34) * 34;
       for (let n = startN; n < b; n += 34) {
@@ -617,28 +1056,31 @@
         if (x < -20 || x > VW + 20) continue;
         const hv = hash(n);
         if (hv > 0.62) {
-          const py = GY + P * 4 + Math.round(hash(n + 2) * P * 7);
-          pRect(x, py, P * 2, P, "#9a7350");
-          pRect(x + P, py, P, P, "#6b4a2f");
+          const py = GY + 8 + Math.round(hash(n + 2) * 14);
+          ctx.fillStyle = "rgba(255,230,190,.14)";
+          ctx.beginPath(); ctx.ellipse(x + 3, py, 4, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(50,30,15,.18)";
+          ctx.beginPath(); ctx.ellipse(x + 8, py + 4, 3, 1.3, 0, 0, Math.PI * 2); ctx.fill();
         } else if (hv > 0.3) {
-          const py = GY + P * 5 + Math.round(hash(n + 3) * P * 5);
-          pRect(x, py, P * 4, P, "#4e3320");
+          const py = GY + 10 + Math.round(hash(n + 3) * 10);
+          ctx.fillStyle = "rgba(40,25,12,.22)";
+          ctx.fillRect(x, py, 8, 1.6);
         }
       }
-
-      // tufos de grama na superfície
+      // tufos de grama suaves na superfície
       const startT = Math.floor(a / 74) * 74;
       for (let n = startT; n < b; n += 74) {
         const x = snap(n - camera + hash(n) * 30);
         if (x < -20 || x > VW + 20) continue;
         if (hash(n + 1) < 0.35) continue;
-        const hh = snap(9 + hash(n + 2) * 9);
-        ctx.fillStyle = "#3f8a35";
-        ctx.fillRect(x, GY - 12 - hh, P, hh);
-        ctx.fillRect(x - P * 2, GY - 9 - hh * 0.6, P, hh * 0.6);
-        ctx.fillRect(x + P * 2, GY - 9 - hh * 0.5, P, hh * 0.5);
-        ctx.fillStyle = "#5fae45";
-        ctx.fillRect(x, GY - 12 - hh, P, P);
+        const hh = 8 + hash(n + 2) * 10;
+        ctx.strokeStyle = "#3f8a35"; ctx.lineWidth = 2; ctx.lineCap = "round";
+        for (let b2 = -1; b2 <= 1; b2++) {
+          ctx.beginPath();
+          ctx.moveTo(x + b2 * 4, GY - 2);
+          ctx.quadraticCurveTo(x + b2 * 6, GY - 2 - hh * 0.7, x + b2 * 8, GY - 2 - hh * (b2 === 0 ? 1 : 0.55));
+          ctx.stroke();
+        }
       }
     }
   }
@@ -646,11 +1088,21 @@
   function drawPlatform(p) {
     const x = p.x - camera;
     if (x > VW + 40 || x + p.w < -40) return;
-    // tronco deitado
-    ctx.fillStyle = "#6b4a2f";
+    // sombra projetada no chão/ambiente
+    ctx.fillStyle = "rgba(20,35,20,.16)";
+    ctx.beginPath(); ctx.ellipse(x + p.w / 2, p.y + p.h + 5, p.w * 0.45, 5, 0, 0, Math.PI * 2); ctx.fill();
+    // tronco deitado com degradê 32 bits
+    const tg = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+    tg.addColorStop(0, "#96714a");
+    tg.addColorStop(0.45, "#8c6541");
+    tg.addColorStop(1, "#5f4128");
+    ctx.fillStyle = tg;
     roundRect(x, p.y, p.w, p.h, 9); ctx.fill();
-    ctx.fillStyle = "#8c6541";
-    roundRect(x + 2, p.y + 2, p.w - 4, p.h - 7, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(50,30,15,.45)"; ctx.lineWidth = 2;
+    roundRect(x, p.y, p.w, p.h, 9); ctx.stroke();
+    // anéis de madeira (corte na ponta)
+    ctx.fillStyle = "rgba(120,80,45,.8)";
+    ctx.beginPath(); ctx.ellipse(x + 4, p.y + p.h / 2, 4, p.h / 2 - 2, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = "rgba(60,38,20,.5)"; ctx.lineWidth = 1.5;
     for (let i = 1; i < p.w / 34; i++) {
       ctx.beginPath();
@@ -658,20 +1110,24 @@
       ctx.lineTo(x + i * 34 + 5, p.y + p.h - 5);
       ctx.stroke();
     }
-    // musgo
-    ctx.fillStyle = "#5aa84f";
+    // musgo suave em cima
     for (let i = 0; i < p.w / 22; i++) {
       const bx = x + 8 + i * 22 + rnd(p.x + i, -4, 4);
-      ctx.beginPath();
-      ctx.ellipse(bx, p.y + 1, rnd(p.x + i, 6, 12), 4, 0, Math.PI, 0);
-      ctx.fill();
+      const r = rnd(p.x + i, 7, 13);
+      const mg = ctx.createRadialGradient(bx, p.y + 2, 1, bx, p.y + 2, r);
+      mg.addColorStop(0, "#7ccb6a");
+      mg.addColorStop(1, "#4a9440");
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.ellipse(bx, p.y + 2, r, 4.5, 0, Math.PI, 0); ctx.fill();
     }
     // brotinhos
-    ctx.strokeStyle = "#3f8a43"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    ctx.strokeStyle = "#3f8a43"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
     for (let i = 0; i < 2; i++) {
       const bx = x + p.w * (0.25 + i * 0.45);
-      ctx.beginPath(); ctx.moveTo(bx, p.y); ctx.quadraticCurveTo(bx - 1, p.y - 10, bx - 4, p.y - 14); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(bx, p.y); ctx.quadraticCurveTo(bx + 2, p.y - 8, bx + 5, p.y - 11); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx, p.y + 1); ctx.quadraticCurveTo(bx - 1, p.y - 10, bx - 5, p.y - 14); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx, p.y + 1); ctx.quadraticCurveTo(bx + 2, p.y - 8, bx + 6, p.y - 11); ctx.stroke();
+      ctx.fillStyle = "#63b05a";
+      ctx.beginPath(); ctx.ellipse(bx - 5, p.y - 15, 3, 1.8, -0.5, 0, Math.PI * 2); ctx.fill();
     }
   }
 
@@ -680,41 +1136,46 @@
     if (x > VW + 40 || x + t.w < -40) return;
     const baseY = t.y + t.h;
 
-    // base de rocha arredondada
+    // base de rocha arredondada com degradê
     ctx.fillStyle = "#5f6466";
     ctx.beginPath(); ctx.ellipse(x + t.w / 2, baseY - 3, t.w / 2 + 2, 8, 0, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = "#4a4f51";
-    ctx.beginPath(); ctx.ellipse(x + t.w / 2, baseY - 3, t.w / 2, 6, 0, Math.PI, 0); ctx.fill();
+    const bg = ctx.createLinearGradient(0, baseY - 9, 0, baseY - 1);
+    bg.addColorStop(0, "#7a8082");
+    bg.addColorStop(1, "#454a4c");
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.ellipse(x + t.w / 2, baseY - 3, t.w / 2 - 2, 6, 0, Math.PI, 0); ctx.fill();
+    // sombra projetada
+    ctx.fillStyle = "rgba(15,25,15,.22)";
+    ctx.beginPath(); ctx.ellipse(x + t.w / 2, baseY + 1, t.w / 2 + 4, 4, 0, 0, Math.PI * 2); ctx.fill();
 
-    // pontas de pedra
+    // pontas de pedra com volume (32 bits)
     for (let i = 0; i < 5; i++) {
       const bx = x + 8 + i * 11;
-      const topX = bx, topY = t.y - 2 - (i % 3) * 4;
+      const topX = bx + (i % 2 ? -2 : 1), topY = t.y - 2 - (i % 3) * 4;
       const lx = bx - 6, rx = bx + 6;
 
       const g = ctx.createLinearGradient(lx, baseY, rx, topY);
-      g.addColorStop(0, "#6d7375");
-      g.addColorStop(0.45, "#9a9fa1");
-      g.addColorStop(1, "#c3c8c9");
+      g.addColorStop(0, "#5d6365");
+      g.addColorStop(0.45, "#98a0a2");
+      g.addColorStop(1, "#c9d0d1");
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(lx, baseY); ctx.lineTo(topX, topY); ctx.lineTo(rx, baseY);
       ctx.closePath(); ctx.fill();
 
       // duas faces, uma mais clara e outra mais escura, para parecer pedra
-      ctx.fillStyle = "rgba(255,255,255,.10)";
+      ctx.fillStyle = "rgba(255,255,255,.14)";
       ctx.beginPath(); ctx.moveTo(topX, topY); ctx.lineTo(lx, baseY); ctx.lineTo(topX, baseY); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "rgba(0,0,0,.16)";
+      ctx.fillStyle = "rgba(0,0,0,.20)";
       ctx.beginPath(); ctx.moveTo(topX, topY); ctx.lineTo(rx, baseY); ctx.lineTo(topX, baseY); ctx.closePath(); ctx.fill();
-      ctx.lineWidth = 1; ctx.lineCap = "round";
-      ctx.strokeStyle = "rgba(255,255,255,.30)";
-      ctx.beginPath(); ctx.moveTo(lx, baseY - 1); ctx.lineTo(topX, topY); ctx.stroke();
-      ctx.strokeStyle = "rgba(0,0,0,.18)";
-      ctx.beginPath(); ctx.moveTo(topX, topY); ctx.lineTo(rx, baseY - 1); ctx.stroke();
+      // brilho na ponta
+      ctx.lineWidth = 1.5; ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(255,255,255,.55)";
+      ctx.beginPath(); ctx.moveTo(topX - 1, topY + 3); ctx.lineTo(topX + 1.5, topY + 2.5); ctx.stroke();
 
       // risquinho de desgaste
       if (i % 2 === 0) {
-        ctx.strokeStyle = "rgba(45,50,50,.25)"; ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(45,50,50,.30)"; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(topX - 1, topY + 7); ctx.lineTo(topX - 2, topY + 12); ctx.stroke();
       }
     }
@@ -725,45 +1186,92 @@
     const x = c.x - camera, y = c.y + Math.sin(c.t * 2.4) * 4;
     if (x < -30 || x > VW + 30) return;
     const sq = Math.abs(Math.cos(c.t * 2.2));
-    // brilho
-    const gl = ctx.createRadialGradient(x, y, 2, x, y, 22);
-    gl.addColorStop(0, "rgba(255,240,150,.55)"); gl.addColorStop(1, "rgba(255,240,150,0)");
-    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.fill();
-    // bolota
+    // brilho suave (32 bits)
+    const gl = ctx.createRadialGradient(x, y, 2, x, y, 26);
+    gl.addColorStop(0, "rgba(255,236,140,.65)");
+    gl.addColorStop(0.5, "rgba(255,220,110,.25)");
+    gl.addColorStop(1, "rgba(255,220,110,0)");
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI * 2); ctx.fill();
+    // bolota com volume
     ctx.save(); ctx.translate(x, y); ctx.scale(clamp(sq, .18, 1), 1);
-    ctx.fillStyle = "#c98b3f";
-    ctx.beginPath(); ctx.ellipse(0, 3, 8, 10, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#8a5a28";
+    const bg = ctx.createRadialGradient(-3, 1, 1, 0, 3, 11);
+    bg.addColorStop(0, "#e8b468");
+    bg.addColorStop(0.6, "#c98b3f");
+    bg.addColorStop(1, "#9a6428");
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.ellipse(0, 3, 8.5, 10, 0, 0, Math.PI * 2); ctx.fill();
+    // tampinha com textura
+    const cg = ctx.createLinearGradient(0, -10, 0, -3);
+    cg.addColorStop(0, "#a8703c");
+    cg.addColorStop(1, "#7a4a1c");
+    ctx.fillStyle = cg;
     roundRect(-8, -9, 16, 6, 3); ctx.fill();
     ctx.strokeStyle = "#6b431c"; ctx.lineWidth = 2; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, -13); ctx.stroke();
-    ctx.fillStyle = "rgba(255,240,200,.55)";
-    ctx.beginPath(); ctx.ellipse(-3, 2, 2, 4, 0, 0, Math.PI * 2); ctx.fill();
+    // brilho no corpo
+    ctx.fillStyle = "rgba(255,240,200,.6)";
+    ctx.beginPath(); ctx.ellipse(-3, 2, 2.2, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+    // sombra projetada
+    ctx.fillStyle = "rgba(20,35,20,.18)";
+    ctx.beginPath(); ctx.ellipse(0, 13, 6, 2, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     if (c === sniffCoin) {
-      ctx.strokeStyle = "rgba(255,180,80,.85)"; ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(255,180,80,.85)"; ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 5]);
+      ctx.lineDashOffset = -time * 30;
       ctx.beginPath(); ctx.arc(x, y, 16 + Math.sin(time * 8) * 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
     }
   }
 
   function drawCheckpoint(c) {
     const x = c.x - camera;
     if (x < -60 || x > VW + 60) return;
-    // marco de pedra
-    ctx.fillStyle = "#8a8a90";
+    // sombra no chão
+    ctx.fillStyle = "rgba(15,25,15,.25)";
+    ctx.beginPath(); ctx.ellipse(x + 8, c.y - 1, 14, 4, 0, 0, Math.PI * 2); ctx.fill();
+    // marco de pedra com degradê (32 bits)
+    const sg = ctx.createLinearGradient(x, 0, x + 8, 0);
+    sg.addColorStop(0, "#9a9aa0");
+    sg.addColorStop(0.5, "#82828a");
+    sg.addColorStop(1, "#5f5f68");
+    ctx.fillStyle = sg;
     ctx.fillRect(x, c.y - 78, 8, 78);
-    ctx.fillStyle = "#6e6e74";
-    roundRect(x - 4, c.y - 78, 16, 10, 4); ctx.fill();
-    // lasca de brasa
-    ctx.fillStyle = c.on ? "#e8b64c" : "#b07a4a";
+    // topo arredondado
+    ctx.fillStyle = "#7a7a82";
+    roundRect(x - 4, c.y - 80, 16, 12, 5); ctx.fill();
+    ctx.fillStyle = "#98989f";
+    ctx.beginPath(); ctx.ellipse(x + 4, c.y - 78, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+    // risco de pedra
+    ctx.strokeStyle = "rgba(40,40,48,.4)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x + 2, c.y - 58); ctx.lineTo(x + 6, c.y - 48); ctx.stroke();
+    // lasca de brasa com pulso
+    const pulse = Math.sin(time * 3);
+    ctx.save();
+    ctx.shadowColor = c.on ? "rgba(255,190,80,.9)" : "rgba(200,140,80,.5)";
+    ctx.shadowBlur = 8 + pulse * 3;
+    ctx.fillStyle = c.on ? "#ffcf5e" : "#c08a52";
     ctx.beginPath();
-    ctx.moveTo(x + 8, c.y - 76);
-    ctx.lineTo(x + 8 + Math.sin(time * 3) * 2, c.y - 66);
-    ctx.lineTo(x + 8, c.y - 54);
+    ctx.moveTo(x + 8, c.y - 74);
+    ctx.lineTo(x + 8 + pulse * 2, c.y - 64);
+    ctx.lineTo(x + 8, c.y - 52);
     ctx.closePath(); ctx.fill();
+    ctx.restore();
     if (c.on) {
-      ctx.fillStyle = "rgba(255,226,120,.15)";
-      ctx.beginPath(); ctx.arc(x + 4, c.y - 76, 20 + Math.sin(time * 4) * 3, 0, Math.PI * 2); ctx.fill();
+      // halo quente (o único ponto quente até a cabana)
+      const halo = ctx.createRadialGradient(x + 4, c.y - 64, 4, x + 4, c.y - 64, 30);
+      halo.addColorStop(0, "rgba(255,200,90,.30)");
+      halo.addColorStop(1, "rgba(255,200,90,0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(x + 4, c.y - 64, 30, 0, Math.PI * 2); ctx.fill();
+      // faíscas subindo
+      for (let i = 0; i < 3; i++) {
+        const p = (time * 0.5 + i / 3) % 1;
+        ctx.fillStyle = "rgba(255,210,120," + (0.7 * (1 - p)).toFixed(2) + ")";
+        ctx.beginPath();
+        ctx.arc(x + 4 + Math.sin(p * 6 + i * 2) * 5, c.y - 74 - p * 40, 1.6 * (1 - p) + 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 
@@ -771,46 +1279,90 @@
     const x = goal.x - camera;
     if (x < -160 || x > VW + 160) return;
     const allGot = got === totalCoins;
-    // cabana
+    // sombra da cabana
+    ctx.fillStyle = "rgba(15,25,15,.22)";
+    ctx.beginPath(); ctx.ellipse(x + 45, goal.y + 2, 60, 8, 0, 0, Math.PI * 2); ctx.fill();
+    // cabana com madeira em vetação (32 bits)
     const bx = x + 8, by = goal.y - 96;
-    ctx.fillStyle = "#b07a4a"; ctx.fillRect(bx, by, 74, 96);
+    const wg = ctx.createLinearGradient(0, by, 0, goal.y);
+    wg.addColorStop(0, "#c08a54");
+    wg.addColorStop(1, "#8a5a34");
+    ctx.fillStyle = wg; ctx.fillRect(bx, by, 74, 96);
     ctx.fillStyle = "#c98f58"; ctx.fillRect(bx + 6, by + 8, 62, 80);
+    // tábuas com vetação
     ctx.strokeStyle = "rgba(90,55,30,.45)"; ctx.lineWidth = 2;
     for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(bx + 6, by + 8 + i * 16); ctx.lineTo(bx + 68, by + 8 + i * 16); ctx.stroke(); }
-    // telhado
-    ctx.fillStyle = "#7d4b32";
+    for (let i = 0; i < 6; i++) {
+      const wx = bx + 10 + i * 10;
+      ctx.strokeStyle = "rgba(120,80,45,.25)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(wx, by + 10); ctx.quadraticCurveTo(wx + 2, by + 40, wx - 1, by + 86); ctx.stroke();
+    }
+    // telhado com telhas em fileiras
+    const tg = ctx.createLinearGradient(0, by - 34, 0, by + 2);
+    tg.addColorStop(0, "#9a6240");
+    tg.addColorStop(1, "#6d4028");
+    ctx.fillStyle = tg;
     ctx.beginPath();
     ctx.moveTo(bx - 12, by + 2); ctx.lineTo(bx + 37, by - 34); ctx.lineTo(bx + 86, by + 2); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#8f5a3c";
     ctx.beginPath();
     ctx.moveTo(bx - 6, by + 1); ctx.lineTo(bx + 37, by - 27); ctx.lineTo(bx + 80, by + 1); ctx.closePath(); ctx.fill();
+    // fileiras de telhas
+    ctx.strokeStyle = "rgba(60,32,18,.5)"; ctx.lineWidth = 1.5;
+    for (let i = 1; i < 4; i++) {
+      const ty = by + 2 - i * 9;
+      ctx.beginPath(); ctx.moveTo(bx + 37 - i * 12, ty); ctx.lineTo(bx + 37 + i * 12, ty); ctx.stroke();
+    }
+    // luz que vaza da janela (mais quente quando a lareira acende)
+    const winGlow = allGot ? "rgba(255,210,120,.9)" : "rgba(255,233,168,.85)";
+    ctx.fillStyle = winGlow;
+    ctx.beginPath(); ctx.ellipse(bx + 19, by + 36, 10, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(bx + 12, by + 30, 14, 12);
+    ctx.strokeStyle = "#6d4426"; ctx.lineWidth = 2; ctx.strokeRect(bx + 12, by + 30, 14, 12);
     // porta
-    ctx.fillStyle = "#5b3a22";
+    const dg2 = ctx.createLinearGradient(bx + 26, 0, bx + 50, 0);
+    dg2.addColorStop(0, "#6d4526");
+    dg2.addColorStop(1, "#4a2d18");
+    ctx.fillStyle = dg2;
     roundRect(bx + 26, by + 46, 24, 50, 10); ctx.fill();
     ctx.fillStyle = "#e8c46a";
     ctx.beginPath(); ctx.arc(bx + 45, by + 72, 2.6, 0, Math.PI * 2); ctx.fill();
-    // janela
-    ctx.fillStyle = "#ffe9a8"; ctx.fillRect(bx + 12, by + 30, 14, 12);
-    ctx.strokeStyle = "#6d4426"; ctx.lineWidth = 2; ctx.strokeRect(bx + 12, by + 30, 14, 12);
     // lareira: acesa quando todas as bolotas coletadas
     const fireX = bx + 56, fireY = by + 50;
     ctx.fillStyle = allGot ? "#ff6b2a" : "#5b3a22";
     roundRect(fireX, fireY, 14, 30, 4); ctx.fill();
     if (allGot) {
-      ctx.fillStyle = "#ffd966";
-      ctx.beginPath(); ctx.arc(fireX + 7, fireY - 6, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "rgba(255,180,60,.4)";
-      ctx.beginPath(); ctx.arc(fireX + 7, fireY - 4, 4, 0, Math.PI * 2); ctx.fill();
-      for (let i = 0; i < 2; i++) {
-        const p = (time * .2 + i / 2) % 1;
-        ctx.fillStyle = "rgba(200,120,60," + (0.3 * (1 - p)).toFixed(2) + ")";
-        ctx.beginPath(); ctx.arc(fireX + 10 + Math.sin(p * 4 + i) * 4, fireY - 12 - p * 20, 4 + p * 6, 0, Math.PI * 2); ctx.fill();
+      // chama com corpo e ponta
+      const fl = ctx.createLinearGradient(0, fireY - 12, 0, fireY + 14);
+      fl.addColorStop(0, "#ffe08a");
+      fl.addColorStop(0.5, "#ff9a3c");
+      fl.addColorStop(1, "#e8542a");
+      ctx.fillStyle = fl;
+      ctx.beginPath();
+      ctx.moveTo(fireX + 7, fireY - 10 + Math.sin(time * 9) * 2);
+      ctx.quadraticCurveTo(fireX + 15, fireY + 2, fireX + 7, fireY + 12);
+      ctx.quadraticCurveTo(fireX - 1, fireY + 2, fireX + 7, fireY - 10);
+      ctx.fill();
+      // brilho da lareira espalhando
+      const fg = ctx.createRadialGradient(fireX + 7, fireY, 4, fireX + 7, fireY, 60);
+      fg.addColorStop(0, "rgba(255,170,60,.45)");
+      fg.addColorStop(1, "rgba(255,170,60,0)");
+      ctx.fillStyle = fg;
+      ctx.beginPath(); ctx.arc(fireX + 7, fireY, 60, 0, Math.PI * 2); ctx.fill();
+      // fumaça/faiscas
+      for (let i = 0; i < 3; i++) {
+        const p = (time * .25 + i / 3) % 1;
+        ctx.fillStyle = "rgba(190,150,120," + (0.35 * (1 - p)).toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(fireX + 10 + Math.sin(p * 4 + i) * 6, fireY - 14 - p * 30, 3 + p * 7, 0, Math.PI * 2); ctx.fill();
       }
     }
     // placa
     ctx.fillStyle = "#6d4a2c";
     ctx.fillRect(x - 26, goal.y - 52, 5, 52);
-    ctx.fillStyle = "#8a5f38";
+    const sg = ctx.createLinearGradient(0, goal.y - 70, 0, goal.y - 48);
+    sg.addColorStop(0, "#a07348");
+    sg.addColorStop(1, "#7a4f2a");
+    ctx.fillStyle = sg;
     roundRect(x - 58, goal.y - 70, 72, 22, 5); ctx.fill();
     ctx.fillStyle = "#f3e4c4"; ctx.font = font("bold", 11); ctx.textAlign = "center";
     ctx.fillText(allGot ? "LAREIRA ACESA" : "META", x - 22, goal.y - 55);
@@ -824,196 +1376,266 @@
     const run = player.onGround && Math.abs(player.vx) > 20;
     const TAU = Math.PI * 2;
 
-    // sombra
-    ctx.fillStyle = "rgba(35,55,30,.20)";
-    ctx.beginPath(); ctx.ellipse(cx, feet + 2, 17, 4.5, 0, 0, TAU); ctx.fill();
+    // sombra macia no chão
+    const sh = ctx.createRadialGradient(cx, feet + 3, 2, cx, feet + 3, 22);
+    sh.addColorStop(0, "rgba(25,45,25,.32)");
+    sh.addColorStop(1, "rgba(25,45,25,0)");
+    ctx.fillStyle = sh;
+    ctx.beginPath(); ctx.ellipse(cx, feet + 3, 22, 5.5, 0, 0, TAU); ctx.fill();
 
     ctx.save();
     ctx.translate(cx, feet);
     if (player.face < 0) ctx.scale(-1, 1);
-    // inclinadinha para a frente quando corre
     if (run) ctx.rotate(0.05);
 
     const step = player.run * 2;
-    const bob = run ? Math.abs(Math.sin(step)) * -2.2 : Math.sin(time * 2.2) * 0.8;
+    const bob = run ? Math.abs(Math.sin(step)) * -2.4 : Math.sin(time * 2.2) * 0.7;
     const hopA = run ? Math.max(0, Math.sin(step)) * 5 : air ? 3 : 0;
     const hopB = run ? Math.max(0, Math.sin(step + Math.PI)) * 5 : air ? 5 : 0;
-    const swing = run ? Math.sin(step) * 3 : air ? 3 : Math.sin(time * 2) * 1.2;
+    const swing = run ? Math.sin(step) * 3.4 : air ? 3.6 : Math.sin(time * 2) * 1.3;
     const wag = Math.sin(time * (run ? 13 : 3.6)) * (run ? 9 : 5);
-    const earFlap = run ? Math.sin(step) * 2.4 : Math.sin(time * 2.4) * 1.1;
+    const earFlap = run ? Math.sin(step) * 2.6 : Math.sin(time * 2.4) * 1.2;
 
-    // pelagem Shih Tzu: marrom com branco + contorno 16 bits nítido
-    const FUR = "#8a5a33", FUR_D = "#65401f", FUR_L = "#b38152";
-    const WHITE = "#fff8ee", WHITE_D = "#efe0c8";
-    const OUT = "#2b1810";
+    // ficha travada: Shih Tzu marrom e branco, em pé nas duas patas traseiras
+    const FUR = "#96603a", FUR_D = "#6d4224", FUR_L = "#c28d5a";
+    const WHITE = "#fff8ee", WHITE_D = "#ecdcc2";
+    const OUT = "#2b1610";
     const blink = Math.sin(time * 1.8) > 0.985;
 
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    // rabo em pluma atrás do corpo, ponta branca abanando
+    // ===== rabo em pluma curvando por cima das costas =====
     ctx.save();
-    ctx.translate(-10, -24 + bob); ctx.rotate(-0.45 + wag * 0.016);
-    ctx.fillStyle = FUR_D;
-    ctx.beginPath(); ctx.ellipse(-4, -4, 10, 5.2, -0.5, 0, TAU); ctx.fill();
-    ctx.fillStyle = FUR;
-    ctx.beginPath(); ctx.ellipse(-4.5, -5, 8.6, 4.2, -0.5, 0, TAU); ctx.fill();
-    ctx.fillStyle = WHITE;
-    ctx.beginPath(); ctx.ellipse(-9.5, -7.5, 4.6, 3.1, -0.5, 0, TAU); ctx.fill();
+    ctx.translate(-8, -18 + bob);
+    ctx.rotate(-0.12 + wag * 0.02);
+    ctx.strokeStyle = OUT; ctx.lineWidth = 11;
+    ctx.beginPath(); ctx.moveTo(4, 8); ctx.quadraticCurveTo(-18, -6, -12, -26); ctx.stroke();
+    ctx.strokeStyle = FUR; ctx.lineWidth = 7.6;
+    ctx.beginPath(); ctx.moveTo(4, 8); ctx.quadraticCurveTo(-18, -6, -12, -26); ctx.stroke();
+    ctx.strokeStyle = WHITE; ctx.lineWidth = 7.6;
+    ctx.beginPath(); ctx.moveTo(-12.9, -22.1); ctx.quadraticCurveTo(-12.5, -24, -12, -26); ctx.stroke();
     ctx.restore();
 
-    // ===== em pé nas duas patas traseiras =====
-    // perna de trás de trás (mais escura)
-    ctx.strokeStyle = FUR_D; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(-3, -15 + bob); ctx.lineTo(-5 - hopB * 0.4, -2.5 - hopB); ctx.stroke();
+    // ===== patas traseiras (atrás do corpo) com meia branca =====
+    ctx.strokeStyle = OUT; ctx.lineWidth = 10.6;
+    ctx.beginPath(); ctx.moveTo(-4, -14 + bob); ctx.quadraticCurveTo(-7.5, -8, -6 - hopB * .3, -2.8 - hopB); ctx.stroke();
+    ctx.strokeStyle = FUR_D; ctx.lineWidth = 7.4;
+    ctx.beginPath(); ctx.moveTo(-4, -14 + bob); ctx.quadraticCurveTo(-7.5, -8, -6 - hopB * .3, -2.8 - hopB); ctx.stroke();
+    ctx.strokeStyle = WHITE_D; ctx.lineWidth = 7.4;
+    ctx.beginPath(); ctx.moveTo(-6.5 - hopB * .3, -6.6 - hopB * .7); ctx.lineTo(-6 - hopB * .3, -2.8 - hopB); ctx.stroke();
+    ctx.fillStyle = OUT;
+    ctx.beginPath(); ctx.ellipse(-5.4 - hopB * .3, -1.6 - hopB, 5.4, 3.2, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = WHITE_D;
-    ctx.beginPath(); ctx.ellipse(-4 - hopB * 0.4, -1.6 - hopB, 4.4, 2.4, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-5.4 - hopB * .3, -1.9 - hopB, 4.5, 2.3, 0, 0, TAU); ctx.fill();
 
-    // patinha da frente de trás, dobrada no peito
-    ctx.strokeStyle = FUR_D; ctx.lineWidth = 5.6;
-    ctx.beginPath();
-    ctx.moveTo(-1, -42 + bob);
-    ctx.quadraticCurveTo(-8, -38 + bob, -7 - swing * 0.5, -30 + bob);
-    ctx.stroke();
-    ctx.fillStyle = WHITE_D;
-    ctx.beginPath(); ctx.ellipse(-7 - swing * 0.5, -29 + bob, 3.4, 2.8, 0.3, 0, TAU); ctx.fill();
+    ctx.strokeStyle = OUT; ctx.lineWidth = 11;
+    ctx.beginPath(); ctx.moveTo(5, -14 + bob); ctx.quadraticCurveTo(8.5, -8, 7 + hopA * .3, -2.8 - hopA); ctx.stroke();
+    ctx.strokeStyle = FUR; ctx.lineWidth = 7.8;
+    ctx.beginPath(); ctx.moveTo(5, -14 + bob); ctx.quadraticCurveTo(8.5, -8, 7 + hopA * .3, -2.8 - hopA); ctx.stroke();
+    ctx.strokeStyle = WHITE; ctx.lineWidth = 7.8;
+    ctx.beginPath(); ctx.moveTo(7.6 + hopA * .3, -6.6 - hopA * .7); ctx.lineTo(7 + hopA * .3, -2.8 - hopA); ctx.stroke();
+    ctx.fillStyle = OUT;
+    ctx.beginPath(); ctx.ellipse(7.6 + hopA * .3, -1.6 - hopA, 5.6, 3.3, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = WHITE;
+    ctx.beginPath(); ctx.ellipse(7.8 + hopA * .3, -1.9 - hopA, 4.7, 2.4, 0, 0, TAU); ctx.fill();
 
-    // corpo ereto e peludo com contorno 16 bits
-    ctx.fillStyle = FUR;
-    ctx.beginPath(); ctx.ellipse(0, -32 + bob, 13.5, 19, -0.06, 0, TAU); ctx.fill();
-    ctx.strokeStyle = OUT; ctx.lineWidth = 1.6; ctx.stroke();
-    // mancha branca nas costas
-    ctx.fillStyle = WHITE;
-    ctx.beginPath(); ctx.ellipse(-6.5, -38 + bob, 5.4, 7.5, 0.25, 0, TAU); ctx.fill();
-    // barriga branca
-    ctx.fillStyle = WHITE;
-    ctx.beginPath(); ctx.ellipse(3.5, -29 + bob, 7.4, 11.5, 0.05, 0, TAU); ctx.fill();
-    ctx.fillStyle = WHITE_D;
-    ctx.beginPath(); ctx.ellipse(4.5, -22 + bob, 4.6, 5, 0, 0, TAU); ctx.fill();
-    // luz no pelo do lombo
-    ctx.fillStyle = "rgba(255,240,205,.18)";
-    ctx.beginPath(); ctx.ellipse(-4, -42 + bob, 5.5, 8, -0.3, 0, TAU); ctx.fill();
-    // franja de pelo longo na barra do corpo (saia típica da raça)
-    ctx.fillStyle = FUR;
+    // ===== corpo ereto em pera: ombros finos, quadril largo =====
+    const bodyG = ctx.createRadialGradient(-4, -44 + bob, 3, 2, -30 + bob, 32);
+    bodyG.addColorStop(0, FUR_L);
+    bodyG.addColorStop(0.55, FUR);
+    bodyG.addColorStop(1, FUR_D);
     ctx.beginPath();
-    for (let i = 0; i < 5; i++) {
-      const fx = -12 + i * 6;
-      if (i === 0) ctx.moveTo(fx, -16 + bob);
-      ctx.quadraticCurveTo(fx + 3, -9 + bob + (run ? Math.sin(step + i) * 1.1 : 0.3), fx + 6, -15 + bob + (i % 2 ? 1.6 : 0));
-    }
+    ctx.moveTo(0, -50 + bob);
+    ctx.bezierCurveTo(9.5, -49 + bob, 11.8, -43 + bob, 12, -35 + bob);
+    ctx.bezierCurveTo(12.2, -27 + bob, 14.2, -23 + bob, 14, -17 + bob);
+    ctx.bezierCurveTo(13.8, -13 + bob, 8, -10.5 + bob, 0, -10.5 + bob);
+    ctx.bezierCurveTo(-8, -10.5 + bob, -13.8, -13 + bob, -14, -17 + bob);
+    ctx.bezierCurveTo(-14.2, -23 + bob, -12.2, -27 + bob, -12, -35 + bob);
+    ctx.bezierCurveTo(-11.8, -43 + bob, -9.5, -49 + bob, 0, -50 + bob);
+    ctx.closePath();
+    ctx.strokeStyle = OUT; ctx.lineWidth = 3.2; ctx.stroke();
+    ctx.fillStyle = bodyG; ctx.fill();
+
+    // peito e barriga brancos (peita)
+    ctx.fillStyle = WHITE;
+    ctx.beginPath();
+    ctx.moveTo(2, -48 + bob);
+    ctx.quadraticCurveTo(11, -45 + bob, 12, -37 + bob);
+    ctx.quadraticCurveTo(13, -28 + bob, 11, -19 + bob);
+    ctx.quadraticCurveTo(9.5, -14 + bob, 5.5, -16 + bob);
+    ctx.quadraticCurveTo(7.5, -25 + bob, 5.5, -34 + bob);
+    ctx.quadraticCurveTo(4, -41 + bob, 2, -48 + bob);
     ctx.closePath(); ctx.fill();
+    // sombra de barriga
+    ctx.fillStyle = "rgba(70,40,20,.18)";
+    ctx.beginPath(); ctx.ellipse(-3, -15 + bob, 8, 4, 0, 0, TAU); ctx.fill();
 
-    // perna de trás da frente, com patinha branca no chão
-    ctx.strokeStyle = FUR; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(5, -15 + bob); ctx.lineTo(6 + hopA * 0.4, -2.5 - hopA); ctx.stroke();
+    // ===== patinhas dianteiras dobradas no peito =====
+    // longe (atrás do peito)
+    ctx.strokeStyle = OUT; ctx.lineWidth = 8.8;
+    ctx.beginPath(); ctx.moveTo(-4, -44 + bob); ctx.quadraticCurveTo(-8.5, -41 + bob, -4.6 - swing * .3, -34.5 + bob); ctx.stroke();
+    ctx.strokeStyle = FUR_D; ctx.lineWidth = 5.8;
+    ctx.beginPath(); ctx.moveTo(-4, -44 + bob); ctx.quadraticCurveTo(-8.5, -41 + bob, -4.6 - swing * .3, -34.5 + bob); ctx.stroke();
+    ctx.fillStyle = OUT;
+    ctx.beginPath(); ctx.ellipse(-5 - swing * .3, -33.9 + bob, 4.4, 3.7, 0.3, 0, TAU); ctx.fill();
+    ctx.fillStyle = WHITE_D;
+    ctx.beginPath(); ctx.ellipse(-5 - swing * .3, -34.1 + bob, 3.5, 2.8, 0.3, 0, TAU); ctx.fill();
+
+    // perto (balançando ao correr)
+    ctx.strokeStyle = OUT; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(5, -44 + bob); ctx.quadraticCurveTo(13, -41 + bob, 13 + swing, -32 + bob); ctx.stroke();
+    ctx.strokeStyle = FUR; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(5, -44 + bob); ctx.quadraticCurveTo(13, -41 + bob, 13 + swing, -32 + bob); ctx.stroke();
+    ctx.fillStyle = OUT;
+    ctx.beginPath(); ctx.ellipse(13.4 + swing, -31.4 + bob, 4.6, 3.9, 0.3, 0, TAU); ctx.fill();
     ctx.fillStyle = WHITE;
-    ctx.beginPath(); ctx.ellipse(7 + hopA * 0.4, -1.6 - hopA, 4.6, 2.4, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(13.4 + swing, -31.6 + bob, 3.7, 3, 0.3, 0, TAU); ctx.fill();
+    ctx.strokeStyle = "rgba(150,110,75,.7)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(14.8 + swing, -33.4 + bob); ctx.lineTo(15.4 + swing, -30.6 + bob); ctx.stroke();
 
-    // patinha da frente da frente, dobrada no peito balançando
-    ctx.strokeStyle = FUR; ctx.lineWidth = 5.8;
-    ctx.beginPath();
-    ctx.moveTo(7, -41 + bob);
-    ctx.quadraticCurveTo(14, -37 + bob, 13 + swing, -29 + bob);
-    ctx.stroke();
-    ctx.fillStyle = WHITE;
-    ctx.beginPath(); ctx.ellipse(13 + swing, -28 + bob, 3.8, 3.1, 0.3, 0, TAU); ctx.fill();
-    ctx.strokeStyle = "rgba(160,120,80,.65)"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(14.5 + swing, -30 + bob); ctx.lineTo(15.2 + swing, -27 + bob); ctx.stroke();
-
-    // ===== cabeça grande no topo do corpo ereto =====
-    // orelha de trás, caída e balançando ao correr
+    // ===== cabeça grande e redonda =====
+    const HX = 3, HY = -57 + bob;
+    // orelha do lado de trás, atrás da cabeça
+    ctx.fillStyle = OUT;
+    ctx.beginPath(); ctx.ellipse(11, -62 + bob + earFlap * .3, 5.6, 9.5, -0.35, 0, TAU); ctx.fill();
     ctx.fillStyle = FUR_D;
-    ctx.beginPath(); ctx.ellipse(-4, -52 + bob + earFlap * 0.4, 5.2, 11, 0.32, 0, TAU); ctx.fill();
-    // crânio com contorno 16 bits
-    ctx.fillStyle = FUR;
-    ctx.beginPath(); ctx.ellipse(4, -56 + bob, 12.8, 11.8, 0.04, 0, TAU); ctx.fill();
-    ctx.strokeStyle = OUT; ctx.lineWidth = 1.6; ctx.stroke();
-    // faixa branca na testa
+    ctx.beginPath(); ctx.ellipse(11, -62 + bob + earFlap * .3, 4.2, 8.2, -0.35, 0, TAU); ctx.fill();
+    // crânio
+    const headG = ctx.createRadialGradient(HX - 5, HY - 6, 2, HX + 4, HY + 3, 20);
+    headG.addColorStop(0, FUR_L);
+    headG.addColorStop(0.5, FUR);
+    headG.addColorStop(1, FUR_D);
+    ctx.beginPath(); ctx.ellipse(HX, HY, 15, 14, 0.03, 0, TAU);
+    ctx.strokeStyle = OUT; ctx.lineWidth = 3.2; ctx.stroke();
+    ctx.fillStyle = headG; ctx.fill();
+
+    // orelha comprida do lado de perto, com penas e contorno
+    ctx.fillStyle = OUT;
+    ctx.beginPath();
+    ctx.moveTo(-3, -68 + bob);
+    ctx.quadraticCurveTo(-14, -58 + bob + earFlap, -12.5, -46 + bob + earFlap);
+    ctx.quadraticCurveTo(-11, -41 + bob + earFlap, -6, -43 + bob + earFlap);
+    ctx.quadraticCurveTo(-1.5, -49 + bob, -1, -59 + bob);
+    ctx.quadraticCurveTo(-1, -66 + bob, -3, -68 + bob);
+    ctx.closePath(); ctx.fill();
+    const earG = ctx.createLinearGradient(-9, -68 + bob, -6, -42 + bob);
+    earG.addColorStop(0, FUR_L);
+    earG.addColorStop(0.55, FUR);
+    earG.addColorStop(1, FUR_D);
+    ctx.fillStyle = earG;
+    ctx.beginPath();
+    ctx.moveTo(-3.8, -66 + bob);
+    ctx.quadraticCurveTo(-11.8, -57 + bob + earFlap, -10.6, -47 + bob + earFlap);
+    ctx.quadraticCurveTo(-9.6, -43.6 + bob + earFlap, -6.4, -45.2 + bob + earFlap);
+    ctx.quadraticCurveTo(-3.6, -50 + bob, -3.2, -59 + bob);
+    ctx.quadraticCurveTo(-3.2, -65 + bob, -3.8, -66 + bob);
+    ctx.closePath(); ctx.fill();
+    // ponta branca da orelha
     ctx.fillStyle = WHITE;
-    ctx.beginPath(); ctx.ellipse(6, -61 + bob, 4, 6.8, 0.22, 0, TAU); ctx.fill();
-    // topete fofo no topo
+    ctx.beginPath(); ctx.ellipse(-9, -45.4 + bob + earFlap, 3.4, 3, -0.3, 0, TAU); ctx.fill();
+
+    // topete amarrado no topo
+    ctx.fillStyle = OUT;
+    ctx.beginPath(); ctx.arc(-1, -70 + bob, 4.6, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(4.5, -72.5 + bob, 5.2, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, -69.5 + bob, 4.2, 0, TAU); ctx.fill();
     ctx.fillStyle = FUR_L;
-    ctx.beginPath(); ctx.arc(-1, -66.5 + bob, 3.4, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(4, -68.5 + bob, 4, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(9, -66 + bob, 3.2, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(-1, -70 + bob, 3.3, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(4.5, -72.5 + bob, 3.9, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, -69.5 + bob, 2.9, 0, TAU); ctx.fill();
     ctx.fillStyle = WHITE;
-    ctx.beginPath(); ctx.arc(4, -68 + bob, 2.2, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(4.5, -73.4 + bob, 2.2, 0, TAU); ctx.fill();
 
-    // orelha da frente: longa, caída ao lado da cara, com franja
-    ctx.fillStyle = FUR_D;
-    ctx.beginPath();
-    ctx.moveTo(-5, -64 + bob);
-    ctx.quadraticCurveTo(-10, -54 + bob + earFlap, -7.5, -42 + bob + earFlap);
-    ctx.quadraticCurveTo(-6, -37.5 + bob + earFlap, -2.5, -39 + bob + earFlap * 0.6);
-    ctx.quadraticCurveTo(1.5, -44 + bob, 0.5, -56 + bob);
-    ctx.quadraticCurveTo(-0.5, -63 + bob, -5, -64 + bob);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = FUR;
-    ctx.beginPath();
-    ctx.moveTo(-4.4, -61 + bob);
-    ctx.quadraticCurveTo(-7.6, -53 + bob + earFlap, -5.8, -44 + bob + earFlap);
-    ctx.quadraticCurveTo(-4.8, -41 + bob + earFlap, -2.6, -42 + bob + earFlap * 0.6);
-    ctx.quadraticCurveTo(-0.6, -46 + bob, -1.2, -55 + bob);
-    ctx.quadraticCurveTo(-1.8, -60 + bob, -4.4, -61 + bob);
-    ctx.closePath(); ctx.fill();
+    // focinho curto e branco
+    ctx.fillStyle = OUT;
+    ctx.beginPath(); ctx.ellipse(12, -50.5 + bob, 8.6, 6.7, 0.06, 0, TAU); ctx.fill();
+    const muzG = ctx.createRadialGradient(11, -52.5 + bob, 1, 12, -50 + bob, 9);
+    muzG.addColorStop(0, "#ffffff");
+    muzG.addColorStop(1, WHITE_D);
+    ctx.fillStyle = muzG;
+    ctx.beginPath(); ctx.ellipse(12, -50.5 + bob, 7.6, 5.7, 0.06, 0, TAU); ctx.fill();
+    // nariz com brilho
+    const noseG = ctx.createRadialGradient(17.4, -53 + bob, 0.4, 18, -52 + bob, 3.4);
+    noseG.addColorStop(0, "#4a2a18");
+    noseG.addColorStop(1, "#1f1008");
+    ctx.fillStyle = noseG;
+    ctx.beginPath(); ctx.ellipse(18, -52.6 + bob, 3, 2.3, 0.12, 0, TAU); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    ctx.beginPath(); ctx.arc(19, -53.5 + bob, 1, 0, TAU); ctx.fill();
+    // sorriso
+    ctx.strokeStyle = OUT; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(17.6, -49.6 + bob); ctx.quadraticCurveTo(15.4, -47.6 + bob, 13, -48.4 + bob); ctx.stroke();
+    // bochecha rosada
+    ctx.fillStyle = "rgba(235,130,110,.34)";
+    ctx.beginPath(); ctx.ellipse(9.5, -52.5 + bob, 2.8, 1.7, 0, 0, TAU); ctx.fill();
 
-    // focinho curto e branco, nariz preto bem junto à cara
-    ctx.fillStyle = WHITE;
-    ctx.beginPath(); ctx.ellipse(13, -52.5 + bob, 6.8, 5.4, 0.08, 0, TAU); ctx.fill();
-    ctx.strokeStyle = OUT; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.fillStyle = WHITE_D;
-    ctx.beginPath(); ctx.ellipse(14.5, -50.2 + bob, 3.6, 2.5, 0, 0, TAU); ctx.fill();
-    // bochecha rosada sutil
-    ctx.fillStyle = "rgba(235, 130, 110, 0.35)";
-    ctx.beginPath(); ctx.ellipse(10.5, -51.5 + bob, 2.4, 1.4, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = "#241209";
-    ctx.beginPath(); ctx.ellipse(18, -53.8 + bob, 2.7, 2.1, 0.12, 0, TAU); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.75)";
-    ctx.beginPath(); ctx.arc(18.9, -54.6 + bob, 0.9, 0, TAU); ctx.fill();
-    ctx.strokeStyle = OUT; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(17.8, -50.8 + bob); ctx.quadraticCurveTo(15.8, -49 + bob, 13.8, -49.7 + bob); ctx.stroke();
-
-    // olho grande com brilho duplo, piscada natural e sobrancelha branca
+    // olhos grandes com brilho duplo e piscada
     if (blink) {
-      ctx.strokeStyle = OUT; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.moveTo(4.2, -57.5 + bob); ctx.lineTo(8.8, -57.5 + bob); ctx.stroke();
+      ctx.strokeStyle = OUT; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-1, -61.5 + bob); ctx.quadraticCurveTo(1.8, -59.7 + bob, 4.6, -61.5 + bob); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(7.6, -62 + bob); ctx.quadraticCurveTo(11, -60.2 + bob, 14.4, -62 + bob); ctx.stroke();
     } else {
-      ctx.fillStyle = "#1d1007";
-      ctx.beginPath(); ctx.arc(6.5, -57.5 + bob, 2.8, 0, TAU); ctx.fill();
+      ctx.fillStyle = OUT;
+      ctx.beginPath(); ctx.arc(1.8, -61.5 + bob, 3.4, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#2a170c";
+      ctx.beginPath(); ctx.arc(1.8, -61.5 + bob, 2.8, 0, TAU); ctx.fill();
       ctx.fillStyle = "#fff";
-      ctx.beginPath(); ctx.arc(7.5, -58.6 + bob, 1.1, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.arc(5.7, -56.6 + bob, 0.55, 0, TAU); ctx.fill();
-    }
-    ctx.fillStyle = WHITE;
-    ctx.beginPath(); ctx.ellipse(6.2, -61.5 + bob, 3.2, 1.5, -0.18, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(2.9, -62.7 + bob, 1.2, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(0.8, -60.3 + bob, 0.6, 0, TAU); ctx.fill();
+      ctx.fillStyle = "rgba(140,200,230,.35)";
+      ctx.beginPath(); ctx.arc(2.4, -60.7 + bob, 1.2, 0, TAU); ctx.fill();
 
-    // bandana vermelha no pescoço, com duas pontinhas ao vento e nó destacado
-    const flap = Math.sin(run ? step * 1.7 : time * 2.1) * 2.4;
-    ctx.fillStyle = "#9e251e";
+      ctx.fillStyle = OUT;
+      ctx.beginPath(); ctx.arc(11, -62 + bob, 3.7, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#2a170c";
+      ctx.beginPath(); ctx.arc(11, -62 + bob, 3.1, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(12.3, -63.3 + bob, 1.35, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(9.9, -60.7 + bob, 0.65, 0, TAU); ctx.fill();
+      ctx.fillStyle = "rgba(140,200,230,.35)";
+      ctx.beginPath(); ctx.arc(11.8, -61.1 + bob, 1.3, 0, TAU); ctx.fill();
+    }
+    // sobrancelhas brancas (marca típica da raça)
+    ctx.fillStyle = WHITE_D;
+    ctx.beginPath(); ctx.ellipse(1.3, -66.4 + bob, 2.6, 1.2, -0.14, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(11, -67 + bob, 2.8, 1.3, 0.12, 0, TAU); ctx.fill();
+
+    // ===== bandana vermelha com bolinhas e nó =====
+    const flap = Math.sin(run ? step * 1.7 : time * 2.1) * 2.6;
+    // pontas ao vento atrás do pescoço
+    ctx.fillStyle = "#8e1f18";
     ctx.beginPath();
-    ctx.moveTo(-4, -44 + bob);
-    ctx.lineTo(-11.5, -35.5 + bob - flap * .6);
-    ctx.lineTo(-7.5, -33.8 + bob - flap * .6);
-    ctx.lineTo(-1, -43 + bob);
+    ctx.moveTo(-5, -45 + bob);
+    ctx.lineTo(-13.5, -36 - flap * .6 + bob);
+    ctx.lineTo(-9.5, -34 - flap * .6 + bob);
+    ctx.lineTo(-1, -44 + bob);
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#cf4032";
+    // faixa
+    const bandG = ctx.createLinearGradient(0, -47 + bob, 0, -40 + bob);
+    bandG.addColorStop(0, "#e8695a");
+    bandG.addColorStop(0.5, "#d14434");
+    bandG.addColorStop(1, "#a52e24");
+    ctx.fillStyle = bandG;
     ctx.beginPath();
-    ctx.moveTo(-5.5, -45.5 + bob);
-    ctx.lineTo(11.5, -46.5 + bob);
-    ctx.lineTo(12, -41.8 + bob);
-    ctx.lineTo(-5.5, -41.5 + bob);
+    ctx.moveTo(-6, -45 + bob);
+    ctx.quadraticCurveTo(4, -47 + bob, 14.5, -44 + bob);
+    ctx.lineTo(14.5, -39.5 + bob);
+    ctx.quadraticCurveTo(4, -42.5 + bob, -6, -40.5 + bob);
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#e2604f";
-    ctx.beginPath();
-    ctx.moveTo(-5.4, -45.1 + bob);
-    ctx.lineTo(10.4, -46.1 + bob);
-    ctx.lineTo(10.6, -44.2 + bob);
-    ctx.lineTo(-5.5, -43.7 + bob);
-    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#6d150f"; ctx.lineWidth = 1.3; ctx.stroke();
+    // bolinhas brancas
+    ctx.fillStyle = "rgba(255,246,238,.8)";
+    const dots = [[-2.5, -43.4], [2.5, -44.2], [7.5, -43.4], [12, -42.4], [0, -41.4], [5, -41.6], [10, -40.8]];
+    for (const d of dots) {
+      ctx.beginPath(); ctx.arc(d[0], d[1] + bob, 1.1, 0, TAU); ctx.fill();
+    }
+    // nó do lado
     ctx.fillStyle = "#a52e24";
-    ctx.beginPath(); ctx.arc(9, -44.8 + bob, 3.2, 0, TAU); ctx.fill();
-    ctx.fillStyle = "#e2604f";
-    ctx.beginPath(); ctx.arc(8.2, -45.9 + bob, 1.1, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(13, -41.5 + bob, 3.4, 3, 0.4, 0, TAU); ctx.fill();
+    ctx.strokeStyle = "#6d150f"; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = "#e8695a";
+    ctx.beginPath(); ctx.ellipse(12.2, -42.5 + bob, 1.5, 1.3, 0.4, 0, TAU); ctx.fill();
 
     if (barkT > 0) {
       ctx.strokeStyle = "rgba(255,240,180," + (barkT * .85).toFixed(2) + ")"; ctx.lineWidth = 2;
@@ -1033,17 +1655,27 @@
     const y = GY;
     ctx.save();
     ctx.translate(x, y);
-    // névoa em volta
-    const g = ctx.createRadialGradient(0, -42, 8, 0, -42, 120);
-    g.addColorStop(0, "rgba(150,168,178,.30)"); g.addColorStop(1, "rgba(150,168,178,0)");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -42, 120, 0, Math.PI * 2); ctx.fill();
-    // corpo mole
-    ctx.fillStyle = "#93a0a8";
+    // névoa em camadas (32 bits)
+    for (let i = 1; i >= 0; i--) {
+      const g = ctx.createRadialGradient(0, -42, 8 + i * 22, 0, -42, 110 + i * 40);
+      g.addColorStop(0, "rgba(158,176,186," + (0.14 - i * 0.04).toFixed(2) + ")");
+      g.addColorStop(1, "rgba(158,176,186,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -42, 110 + i * 40, 0, Math.PI * 2); ctx.fill();
+    }
+    // corpo mole com volume
+    const bg = ctx.createRadialGradient(-10, -52 + br, 6, 0, -34 + br, 52);
+    bg.addColorStop(0, "#c2cdd4");
+    bg.addColorStop(0.55, "#9aa7af");
+    bg.addColorStop(1, "#76848d");
+    ctx.fillStyle = bg;
     ctx.beginPath(); ctx.ellipse(0, -34 + br, 46, 38 + br * 1.5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#aab6bd";
     ctx.beginPath(); ctx.ellipse(0, -42 + br, 34, 29 + br, 0, 0, Math.PI * 2); ctx.fill();
-    // orelhas caídas
-    ctx.fillStyle = "#84929a";
+    // orelhas caídas com degradê
+    const eg = ctx.createLinearGradient(0, -70 + br, 0, -40 + br);
+    eg.addColorStop(0, "#8d9ba3");
+    eg.addColorStop(1, "#6e7d86");
+    ctx.fillStyle = eg;
     ctx.beginPath(); ctx.ellipse(-33, -54 + br, 10, 17, -0.5, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(33, -54 + br, 10, 17, 0.5, 0, Math.PI * 2); ctx.fill();
     // olhos
@@ -1052,6 +1684,9 @@
       ctx.fillStyle = "#4f5c63";
       ctx.beginPath(); ctx.arc(-13, -46 + br, 2.4, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(13, -46 + br, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.7)";
+      ctx.beginPath(); ctx.arc(-12, -47.5 + br, 0.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(14, -47.5 + br, 0.8, 0, Math.PI * 2); ctx.fill();
     } else {
       ctx.beginPath(); ctx.moveTo(-19, -45 + br); ctx.quadraticCurveTo(-13, -40 + br, -7, -45 + br); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(7, -45 + br); ctx.quadraticCurveTo(13, -40 + br, 19, -45 + br); ctx.stroke();
@@ -1065,37 +1700,44 @@
   function drawToast() {
     if (toast.t <= 0 || !toast.text) return;
     const a = clamp(Math.min(toast.t, toast.dur - toast.t) * 4, 0, 1);
+    const big = IS_TOUCH;
     ctx.save();
     ctx.globalAlpha = a;
-    ctx.font = font("600", 16);
-    while (ctx.measureText(toast.text).width > VW - 160 && parseInt(ctx.font) > 10) ctx.font = font("600", parseInt(ctx.font) - 1);
+    ctx.font = font("600", big ? 22 : 16);
+    while (ctx.measureText(toast.text).width > VW - 180 && parseInt(ctx.font) > 12) ctx.font = font("600", parseInt(ctx.font) - 1);
     const tw = ctx.measureText(toast.text).width;
-    const w = Math.min(VW - 60, Math.max(330, tw + 84));
-    const x = (VW - w) / 2, y = VH - 56;   // legendas logo abaixo da grama
+    const th = big ? 58 : 48;
+    const w = Math.min(VW - 80, Math.max(330, tw + (big ? 96 : 84)));
+    const x = (VW - w) / 2, y = VH - (big ? 196 : 56);   // no celular, acima dos botoes de toque
+    ctx.shadowColor = "rgba(10,20,10,.30)";
+    ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
     ctx.fillStyle = "rgba(255,250,236,.95)";
-    roundRect(x, y, w, 48, 24); ctx.fill();
+    roundRect(x, y, w, th, th / 2); ctx.fill();
+    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     ctx.strokeStyle = "rgba(150,120,70,.38)"; ctx.lineWidth = 1.5; ctx.stroke();
     // bolota
-    drawAcorn(x + 28, y + 27, 6, 8);
+    drawAcorn(x + (big ? 34 : 28), y + th / 2 + 3, big ? 7 : 6, big ? 9 : 8);
     ctx.fillStyle = "#3a4a35"; ctx.textAlign = "left";
-    ctx.fillText(toast.text, x + 48, y + 30);
+    ctx.fillText(toast.text, x + (big ? 56 : 48), y + th / 2 + (big ? 8 : 6));
     ctx.restore();
   }
 
   function rays() {
-    // feixes de sol em degraus de pixel
-    ctx.save();
-    ctx.globalAlpha = .055;
-    ctx.fillStyle = "#fff6c2";
-    const origins = [720, 800, 880, 960];
+    // feixes de sol suaves e largos (32 bits), leves
+    const origins = [620, 860, 1100];
     for (const ox of origins) {
-      for (let y = 66; y < VH; y += P * 2) {
-        const dx = (y - 66) * 0.16;
-        ctx.fillRect(snap(ox + dx), snap(y), P * 3, P);
-        ctx.fillRect(snap(ox + dx + P * 4), snap(y + P), P * 2, P);
-      }
+      const g = ctx.createLinearGradient(ox, 40, ox + 220, VH);
+      g.addColorStop(0, "rgba(255,246,200,.09)");
+      g.addColorStop(1, "rgba(255,246,200,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(ox, 30);
+      ctx.lineTo(ox + 80, 30);
+      ctx.lineTo(ox + 240, VH);
+      ctx.lineTo(ox + 120, VH);
+      ctx.closePath();
+      ctx.fill();
     }
-    ctx.restore();
   }
 
   function flowers() {
@@ -1106,16 +1748,22 @@
         if (x < -20 || x > VW + 20) continue;
         const kind = hash(n + 4);
         if (kind < 0.35) continue;
-        ctx.strokeStyle = "#3f8a43"; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(x, GY - 12); ctx.lineTo(x + 1, GY - 25); ctx.stroke();
+        const sway = Math.sin(time * 1.4 + n * 0.01) * 1.5;
+        ctx.strokeStyle = "#3f8a43"; ctx.lineWidth = 2; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(x, GY - 10); ctx.quadraticCurveTo(x + 1, GY - 20, x + 1 + sway * 0.4, GY - 25); ctx.stroke();
         const col = kind > 0.75 ? "#f3d35c" : kind > 0.55 ? "#f2b7c8" : "#fdfdf5";
         ctx.fillStyle = col;
         for (let p = 0; p < 4; p++) {
-          const ang = p * Math.PI / 2 + .4;
-          ctx.beginPath(); ctx.ellipse(x + 1 + Math.cos(ang) * 2.6, GY - 26 + Math.sin(ang) * 2.6, 2.1, 1.6, ang, 0, Math.PI * 2); ctx.fill();
+          const ang = p * Math.PI / 2 + .4 + Math.sin(time * 1.2 + n) * 0.06;
+          const fx = x + 1 + sway * 0.4 + Math.cos(ang) * 3.2;
+          const fy = GY - 26 + Math.sin(ang) * 3.2;
+          ctx.beginPath(); ctx.ellipse(fx, fy, 2.6, 2, ang, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.fillStyle = "#e8a23c";
-        ctx.beginPath(); ctx.arc(x + 1, GY - 26, 1.6, 0, Math.PI * 2); ctx.fill();
+        const cg = ctx.createRadialGradient(x + 1, GY - 26, 0.4, x + 1, GY - 26, 2.2);
+        cg.addColorStop(0, "#ffd27a");
+        cg.addColorStop(1, "#d97f2a");
+        ctx.fillStyle = cg;
+        ctx.beginPath(); ctx.arc(x + 1, GY - 26, 2.2, 0, Math.PI * 2); ctx.fill();
       }
     }
   }
@@ -1129,19 +1777,44 @@
       if (bx < -30 || bx > VW + 30) continue;
       const flap = Math.abs(Math.sin(t * 7));
       ctx.save(); ctx.translate(bx, by);
-      ctx.fillStyle = i % 2 ? "#f7d267" : "#f3b9c8";
+      const col = i % 2 ? "#f7d267" : "#f3b9c8";
+      const colD = i % 2 ? "#e8b84a" : "#e098ac";
       for (const s of [-1, 1]) {
-        ctx.save(); ctx.scale(1, 1); ctx.rotate(s * (0.5 + flap * 0.9));
-        ctx.beginPath(); ctx.ellipse(s * 3.4, -1, 4.2, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.save();
+        ctx.rotate(s * (0.5 + flap * 0.9));
+        const wg = ctx.createLinearGradient(0, -4, s * 8, 3);
+        wg.addColorStop(0, col);
+        wg.addColorStop(1, colD);
+        ctx.fillStyle = wg;
+        ctx.beginPath(); ctx.ellipse(s * 3.6, -1, 4.6, 2.8, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
-      ctx.fillStyle = "#4a3a24"; ctx.fillRect(-.8, -2.5, 1.6, 5);
+      // corpo
+      ctx.fillStyle = "#4a3a24";
+      ctx.beginPath(); ctx.ellipse(0, 0, 1, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+      // antenas
+      ctx.strokeStyle = "rgba(74,58,36,.7)"; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(0, -2.4); ctx.quadraticCurveTo(1.6, -4.6, 2.4, -4.2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -2.4); ctx.quadraticCurveTo(-1.2, -4.6, -2.2, -4.2); ctx.stroke();
       ctx.restore();
     }
   }
 
+  let vignetteCanvas = null;
+  function buildVignette() {
+    const cv = document.createElement("canvas");
+    cv.width = VW; cv.height = VH;
+    const g = cv.getContext("2d");
+    const vg = g.createRadialGradient(VW / 2, VH * 0.46, VH * 0.5, VW / 2, VH / 2, VH * 1.15);
+    vg.addColorStop(0, "rgba(0,0,0,0)");
+    vg.addColorStop(1, "rgba(12,30,18,.30)");
+    g.fillStyle = vg;
+    g.fillRect(0, 0, VW, VH);
+    vignetteCanvas = cv;
+  }
+
   function foreground() {
-    // moitas em blocos na borda de baixo
+    // moitas suaves na borda de baixo (32 bits)
     const par = 1.18, off = camera * par, space = 300;
     const start = Math.floor((off - 360) / space) * space;
     for (let i = 0; i < 40; i++) {
@@ -1149,158 +1822,69 @@
       const sx = snap(wx - off);
       if (sx < -220 || sx > VW + 220) continue;
       const n = wx * 0.017;
-      const h = snap(rnd(n, 20, 38));
-      pCircle(sx, VH - h * 0.4, h * 0.7, "#2c5a39");
+      const h = rnd(n, 20, 38);
       pCircle(sx - h * 0.7, VH - h * 0.2, h * 0.5, "#244b30");
       pCircle(sx + h * 0.7, VH - h * 0.2, h * 0.5, "#244b30");
-      pCircle(sx - h * 0.2, VH - h * 0.85, h * 0.42, "#356845");
-      pRect(sx - h * 0.5, VH - h * 0.55, h * 0.3, P, "#3f7a4d");
+      pCircle(sx, VH - h * 0.4, h * 0.66, "#2c5a39");
+      pCircle(sx - h * 0.2, VH - h * 0.85, h * 0.4, "#356845");
+      // folha de destaque
+      ctx.fillStyle = "#3f7a4d";
+      ctx.beginPath();
+      ctx.ellipse(sx + h * 0.35, VH - h * 0.55, 5, 2.6, 0.7, 0, Math.PI * 2);
+      ctx.fill();
     }
-    // vinheta suave
-    const vg = ctx.createRadialGradient(VW / 2, VH / 2, VH * .45, VW / 2, VH / 2, VH * .95);
-    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(20,40,25,.18)");
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH);
+    // vinheta suave (pre-renderizada)
+    if (!vignetteCanvas) buildVignette();
+    ctx.drawImage(vignetteCanvas, 0, 0);
   }
 
   function hud() {
+    const big = IS_TOUCH;
+    const pad = big ? 14 : 16, top = big ? 12 : 14, hh = big ? 44 : 40;
+    const leftW = big ? 186 : 150, rightW = big ? 136 : 130;
     ctx.save();
-    // pílula
-    ctx.fillStyle = "rgba(255,255,255,.72)";
-    roundRect(16, 14, 150, 40, 20); ctx.fill();
-    // bolota
-    drawAcorn(42, 36, 7, 9);
-    ctx.fillStyle = "#26361f"; ctx.font = font("bold", 18); ctx.textAlign = "left";
-    ctx.fillText(got + " / " + totalCoins, 58, 41);
+    ctx.shadowColor = "rgba(10,20,10,.35)";
+    ctx.shadowBlur = big ? 6 : 8;
+    ctx.shadowOffsetY = big ? 2 : 3;
+    ctx.fillStyle = "rgba(255,255,255,.86)";
+    roundRect(pad, top, leftW, hh, hh / 2); ctx.fill();
+    roundRect(VW - pad - rightW, top, rightW, hh, hh / 2); ctx.fill();
+    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    // bolota com brilho por baixo
+    ctx.fillStyle = "rgba(255,220,110,.40)";
+    ctx.beginPath(); ctx.arc(pad + (big ? 28 : 26), top + hh / 2, big ? 16 : 14, 0, Math.PI * 2); ctx.fill();
+    drawAcorn(pad + (big ? 28 : 26), top + hh / 2, big ? 8 : 7, big ? 10 : 9);
+    ctx.fillStyle = "#26361f"; ctx.font = font("bold", big ? 24 : 18); ctx.textAlign = "left";
+    ctx.fillText(got + " / " + totalCoins, pad + (big ? 48 : 42), top + hh / 2 + (big ? 8 : 5));
+    ctx.textAlign = "right";
+    ctx.fillText(fmtTime(time), VW - pad - (big ? 14 : 10), top + hh / 2 + (big ? 8 : 5));
 
-    ctx.fillStyle = "rgba(255,255,255,.72)";
-    roundRect(VW - 146, 14, 130, 40, 20); ctx.fill();
-    ctx.fillStyle = "#26361f"; ctx.textAlign = "right";
-    ctx.fillText(fmtTime(time), VW - 30, 41);
-
-    // progresso
-    const px = 180, pw = VW - 360, py = 31;
-    ctx.fillStyle = "rgba(255,255,255,.45)"; roundRect(px, py, pw, 6, 3); ctx.fill();
+    // progresso com trilho e cabecote brilhante
+    const px = pad + leftW + (big ? 20 : 14);
+    const pw = VW - pad - rightW - (big ? 20 : 14) - px;
+    const py = top + hh / 2 - 3;
+    ctx.fillStyle = "rgba(255,255,255,.5)"; roundRect(px, py, pw, big ? 7 : 6, 3.5); ctx.fill();
     const prog = clamp((player.x - START_X) / (goal.x - START_X), 0, 1);
-    ctx.fillStyle = "#4c9a55"; roundRect(px, py, Math.max(6, pw * prog), 6, 3); ctx.fill();
-    ctx.fillStyle = "#2f6f3c";
-    ctx.beginPath(); ctx.arc(px + pw * prog, py + 3, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px + pw * prog, py + 3, 6, 0, Math.PI * 2); ctx.stroke();
+    const pg = ctx.createLinearGradient(px, 0, px + pw, 0);
+    pg.addColorStop(0, "#6fbf6f");
+    pg.addColorStop(1, "#3c8a48");
+    ctx.fillStyle = pg; roundRect(px, py, Math.max(6, pw * prog), big ? 7 : 6, 3.5); ctx.fill();
+    const hx = px + pw * prog, hr = big ? 8 : 6;
+    const hg = ctx.createRadialGradient(hx, py + 3, 1, hx, py + 3, hr + 3);
+    hg.addColorStop(0, "#ffffff");
+    hg.addColorStop(1, "#2f6f3c");
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(hx, py + 3, hr, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(hx, py + 3, hr, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
-  }
-
-  function overlayStart() {
-    ctx.fillStyle = "rgba(18,38,26,.45)"; ctx.fillRect(0, 0, VW, VH);
-    const w = 600, h = 344, x = (VW - w) / 2, y = (VH - h) / 2 - 6;
-    ctx.fillStyle = "rgba(255,252,240,.96)";
-    roundRect(x, y, w, h, 24); ctx.fill();
-    ctx.strokeStyle = "rgba(70,110,70,.3)"; ctx.lineWidth = 2; ctx.stroke();
-    // faixa decorativa no topo do cartão
-    ctx.fillStyle = "#3f8a4b";
-    ctx.beginPath(); ctx.moveTo(x + 24, y); ctx.lineTo(x + w - 24, y);
-    ctx.arcTo(x + w, y, x + w, y + 24, 24); ctx.arcTo(x + w, y + 24, x + w - 24, y + 24, 24); ctx.lineTo(x + 24, y + 24); ctx.closePath(); ctx.fill();
-
-    // retrato do Dazai no canto do cartão (frente, estilo Shih Tzu)
-    ctx.save(); ctx.translate(x + 56, y + 58);
-    ctx.fillStyle = "#f3e4c4"; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(120,90,40,.35)"; ctx.lineWidth = 2; ctx.stroke();
-    // orelhas longas e caídas dos dois lados
-    ctx.fillStyle = "#65401f";
-    ctx.beginPath(); ctx.ellipse(-18, -4, 6, 15, 0.28, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(18, -4, 6, 15, -0.28, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#8a5a33";
-    ctx.beginPath(); ctx.ellipse(-18, -6, 4.2, 12.5, 0.28, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(18, -6, 4.2, 12.5, -0.28, 0, Math.PI * 2); ctx.fill();
-    // cabeça redonda marrom
-    ctx.fillStyle = "#8a5a33";
-    ctx.beginPath(); ctx.arc(0, -4, 19, 0, Math.PI * 2); ctx.fill();
-    // faixa branca na testa
-    ctx.fillStyle = "#fff8ee";
-    ctx.beginPath(); ctx.ellipse(0, -12, 5, 9, 0, 0, Math.PI * 2); ctx.fill();
-    // topete fofo no topo
-    ctx.fillStyle = "#a9784b";
-    ctx.beginPath(); ctx.arc(-7, -21, 4.2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(0, -24, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(7, -21, 4.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#fff8ee";
-    ctx.beginPath(); ctx.arc(0, -23, 2.6, 0, Math.PI * 2); ctx.fill();
-    // focinho curto e branco, nariz preto bem junto à cara
-    ctx.fillStyle = "#fff8ee";
-    ctx.beginPath(); ctx.ellipse(0, 7, 9.5, 6.8, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#241209";
-    ctx.beginPath(); ctx.ellipse(0, 4.4, 3.6, 2.8, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.6)";
-    ctx.beginPath(); ctx.arc(1.2, 3.5, 1, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(58,36,23,.7)"; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(0, 7.2); ctx.quadraticCurveTo(-2.5, 10.5, -5, 9.6); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, 7.2); ctx.quadraticCurveTo(2.5, 10.5, 5, 9.6); ctx.stroke();
-    // dois olhos grandes com brilho e sobrancelhas claras
-    ctx.fillStyle = "#1d1007";
-    ctx.beginPath(); ctx.arc(-7.5, -7, 2.9, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(7.5, -7, 2.9, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#fff";
-    ctx.beginPath(); ctx.arc(-6.6, -8.1, 1, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(8.4, -8.1, 1, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#efe0c8";
-    ctx.beginPath(); ctx.ellipse(-7.5, -11.5, 3.4, 1.4, -0.15, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(7.5, -11.5, 3.4, 1.4, 0.15, 0, Math.PI * 2); ctx.fill();
-    // bandana vermelha
-    ctx.fillStyle = "#cf4032";
-    ctx.beginPath(); ctx.moveTo(-15, 14); ctx.lineTo(14, 12); ctx.lineTo(15, 20); ctx.lineTo(-14, 22); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#e2604f";
-    ctx.beginPath(); ctx.moveTo(-14, 14.5); ctx.lineTo(13, 12.6); ctx.lineTo(13.4, 15.4); ctx.lineTo(-14, 17.3); ctx.closePath(); ctx.fill();
-    ctx.restore();
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#ffffff"; ctx.font = font("700", 13);
-    ctx.fillText("FASE 1 · TRILHA DA FLORESTA", VW / 2 + 24, y + 17);
-    ctx.fillStyle = "#20301f"; ctx.font = font("bold", 40);
-    ctx.fillText("Aventuras do Dazai", VW / 2 + 24, y + 62);
-    ctx.fillStyle = "#5c6b57"; ctx.font = font("", 13);
-    ctx.fillText("O Vento Sem Nome apagou a lareira e espalhou a manhã em 19 bolotas.", VW / 2, y + 108);
-    ctx.fillText("Ajude o Dazai a recolher cada pedaço de manhã até a cabana.", VW / 2, y + 130);
-    ctx.fillStyle = "#7a8872"; ctx.font = font("", 12);
-    ctx.fillText("setas mover    espaço pular    F latir    E farejar", VW / 2, y + 162);
-    ctx.fillText("Cuidado com buracos e espinhos. O Silêncio espera no fim, sem brigar.", VW / 2, y + 184);
-
-    // botão
-    const bw = 210, bh = 52, bx = (VW - bw) / 2, by = y + 212;
-    const g = ctx.createLinearGradient(0, by, 0, by + bh);
-    g.addColorStop(0, "#59a862"); g.addColorStop(1, "#3f8a4b");
-    ctx.fillStyle = g; roundRect(bx, by, bw, bh, 26); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.font = font("bold", 19);
-    ctx.fillText("▶  JOGAR", VW / 2, by + 34);
-    ctx.fillStyle = "#7a8872"; ctx.font = font("", 11);
-    ctx.fillText("ou aperte espaço", VW / 2, y + 300);
-    ctx.textAlign = "left";
-  }
-
-  function overlayWin() {
-    ctx.fillStyle = "rgba(18,38,26,.44)"; ctx.fillRect(0, 0, VW, VH);
-    const w = 540, h = 304, x = (VW - w) / 2, y = (VH - h) / 2;
-    ctx.fillStyle = "rgba(255,252,240,.95)";
-    roundRect(x, y, w, h, 20); ctx.fill();
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#2f6f3c"; ctx.font = font("600", 12);
-    ctx.fillText("CAPÍTULO 1 CONCLUÍDO", VW / 2, y + 40);
-    ctx.fillStyle = "#20301f"; ctx.font = font("bold", 32);
-    ctx.fillText("Você reacendeu o dia!", VW / 2, y + 84);
-    ctx.fillStyle = "#5c6b57"; ctx.font = font("", 13);
-    ctx.fillText("Tempo " + fmtTime(time) + "   ·   Bolotas " + got + "/" + totalCoins, VW / 2, y + 118);
-    ctx.fillStyle = "#3a4a35"; ctx.font = font("", 13);
-    ctx.fillText("A lareira acendeu e o sol subiu atrasado.", VW / 2, y + 150);
-    ctx.fillText("Dazai é o novo guardião do bosque.", VW / 2, y + 172);
-    ctx.fillText("O Silêncio virou a neblina da manhã.", VW / 2, y + 194);
-
-    const bw = 200, bh = 46, bx = (VW - bw) / 2, by = y + 218;
-    ctx.fillStyle = "#3f8a4b"; roundRect(bx, by, bw, bh, 23); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.font = font("bold", 16);
-    ctx.fillText("JOGAR DE NOVO  (R)", VW / 2, by + 29);
-    ctx.textAlign = "left";
   }
 
   function render() {
-    ctx.setTransform(RS, 0, 0, RS, 0, 0);
-    const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake;
+    ctx.setTransform(RS * canvas.width / VW, 0, 0, RS * canvas.height / VH, 0, 0);
+    // 32 bits: tremido de tela suave e contínuo, não pixel chapado
+    const sx = shake ? Math.sin(time * 42) * shake * 0.6 : 0;
+    const sy = shake ? Math.cos(time * 51) * shake * 0.4 : 0;
     ctx.save();
     ctx.translate(sx, sy);
     sky();
@@ -1325,30 +1909,39 @@
     if (state !== "start") hud();
     drawToast();
     if (flash > 0) { ctx.fillStyle = "rgba(190,60,50," + (flash * 0.9).toFixed(2) + ")"; ctx.fillRect(0, 0, VW, VH); }
-    if (state === "start") overlayStart();
-    if (state === "win") overlayWin();
     ctx.restore();
   }
 
   function frame(now) {
     requestAnimationFrame(frame);   // agenda antes: um erro não congela o jogo
-    let dt = (now - last) / 1000;
+    const rawDt = (now - last) / 1000;
     last = now;
-    dt = Math.min(dt, 0.033);
+    monitorPerf(rawDt);
+    const dt = Math.min(Math.max(rawDt, 0), 0.033);
     update(dt);
     render();
   }
   // gancho de teste local, sem efeito para quem joga
   window.__dazai = {
     start, player, coins, checkpoints, silence, goal, platforms, groundSegs, thorns, WORLD, GY, render, update, safeSpawn,
+    pauseGame, resumeGame, bark, sniff, syncOverlays, toggleFullscreen, updateRotateGate, applyQuality,
     get got() { return got; },
     get state() { return state; },
     get flash() { return flash; },
     get safeT() { return safeT; },
     get respawn() { return respawn; },
+    get quality() { return quality; },
+    get qualityIdx() { return qualityIdx; },
+    get autoQuality() { return autoQuality; },
+    get touchUI() { return IS_TOUCH; },
+    get canvasSize() { return canvas.width + "x" + canvas.height; },
+    setQuality(i) { applyQuality(i, true); },
     teleport(x, y) { player.x = x; player.y = (y == null ? GY - player.h : y); player.vx = 0; player.vy = 0; }
   };
 
+  applyQuality(pickInitialQuality());
+  bindUI();
+  syncOverlays();
   requestAnimationFrame(t => { last = t; frame(t); });
 })();
 </script>
