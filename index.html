@@ -124,6 +124,19 @@
       text-align: center;
     }
     #status:empty { display: none; }
+    footer {
+      margin-top: 36px;
+      padding: 14px 24px;
+      border-top: 2px dashed #4CE0D2;
+      color: #D8DCE8;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      text-align: center;
+      text-transform: uppercase;
+      max-width: 960px;
+      width: 100%;
+    }
+    footer strong { color: #E89B3C; }
   </style>
 </head>
 <body>
@@ -135,6 +148,10 @@
 
   <div id="status">Carregando cartuchos...</div>
   <main class="grid" id="games-grid"></main>
+
+  <footer>
+    Criado em cooperação com os <strong>Bots do OpenBot</strong>
+  </footer>
 
   <script>
     // Jogos publicados na pasta jogos/ deste site (cada um na sua subpasta).
